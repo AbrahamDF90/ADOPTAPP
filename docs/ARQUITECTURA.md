@@ -122,7 +122,7 @@ El detalle de columnas y relaciones está en `BASE_DE_DATOS.md`.
 
 | Deuda | Efecto | HU |
 |---|---|---|
-| 5 controladores superan las 50 líneas | Lógica difícil de testear y reutilizar | HU-48 |
+| 5 controladores de dominio superan las 50 líneas (8 contando Breeze) | Lógica difícil de testear y reutilizar | HU-48 |
 | No hay Policies | La autorización por pertenencia se repite en cada método | Futuro |
 | Notificación al adoptante sin cablear | El aviso nunca llega | HU-41 |
 | Sin bandeja de notificaciones para el refugio | Los avisos se acumulan sin leerse | HU-42 |

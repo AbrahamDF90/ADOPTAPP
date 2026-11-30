@@ -1,6 +1,6 @@
 # Reglas de código y trabajo — ADOPTAPP
 
-> **Versión 1.1 (candidata a cierre). Dos páginas. Si algo no está acá, no es regla.** Ante una duda, se pregunta antes de inventar.
+> **Versión 1.1. Dos páginas. Si algo no está acá, no es regla.** Ante una duda, se pregunta antes de inventar.
 > Aplica a código nuevo y al archivo que se toca. Lo viejo que no cumple se corrige al pasar o se anota como deuda.
 
 ## 1. Cómo trabajamos
