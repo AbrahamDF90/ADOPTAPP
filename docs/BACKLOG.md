@@ -47,3 +47,6 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-31 ✅ (CI/CD - Calidad):** Configurado pipeline con GitHub Actions. El CI corre automáticamente en cada PR, bloqueando la fusión si algún test de Pest falla o si los tests que consultan la BD no usan el trait `RefreshDatabase`.
 *   **HU-32 ✅ (PR Review):** Agregadas nuevas historias de usuario (3) en el PR y revisión de código sugerida.
 *   **HU-33 ✅ (Refactoring - Mocks):** Implementación de Mocks en los test de controller para evitar el uso de factories.
+
+## 🧰 Mantenimiento
+*   **HU-49 ✅ (CI/CD, PHP 8.5, Node 22 y dependencias):** CI con PHP 8.5, Node 22, `npm ci`, `actions/checkout@v5`, `gd`/`exif` y `composer audit --locked`; Laravel 13.44.1 y Symfony 8.2.0 sin advisories. Deuda: la VM local sigue en PHP 8.4.28, falta subirla a 8.5.
