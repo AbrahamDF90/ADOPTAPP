@@ -3,8 +3,8 @@
 Este proyecto es una plataforma web diseñada para centralizar la adopción de mascotas, conectando refugios con potenciales adoptantes mediante un proceso transparente y controlado.
 
 ## 🛠️ Stack Tecnológico
-*   **Backend:** Laravel 13 (PHP 8.4.27)
-*   **Frontend:** Blade + Tailwind CSS + Vite
+*   **Backend:** Laravel 13 (PHP 8.4+, CI con PHP 8.5)
+*   **Frontend:** Blade + Tailwind CSS + Vite (Node 22)
 *   **Base de Datos:** MariaDB
 *   **Servidor:** Debian 13 (VM en Proxmox) + Nginx
 
