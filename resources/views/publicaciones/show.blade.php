@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $publicacion->especie }} en adopción - ADOPTAPP</title>
+    <title>{{ $publicacion->especieNombre() }} en adopción - ADOPTAPP</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="font-sans antialiased bg-gray-50">
@@ -15,7 +15,7 @@
                 
                 {{-- Foto de la mascota (ocupa la mitad en escritorio) --}}
                 <div class="md:w-1/2">
-                    <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="Mascota" class="w-full h-96 md:h-full object-cover">
+                    <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="w-full aspect-[4/3] md:aspect-auto md:h-full object-cover">
                 </div>
 
                 {{-- Información de la mascota --}}
@@ -24,8 +24,9 @@
                         <span class="inline-block bg-emerald-100 text-emerald-800 text-xs px-3 py-1 rounded-full font-bold mb-4 uppercase tracking-wide">
                             En Adopción
                         </span>
-                        <h1 class="text-3xl font-extrabold text-gray-900 mb-2">{{ $publicacion->especie }}</h1>
-                        <p class="text-lg text-gray-600 mb-6">{{ $publicacion->sexo }} • {{ $publicacion->edad_aproximada }}</p>
+                        <h1 class="text-3xl font-extrabold text-gray-900 mb-2">{{ $publicacion->especieNombre() }}</h1>
+                        <p class="text-lg font-semibold text-emerald-600 mb-2">{{ $publicacion->razaNombre() }}</p>
+                        <p class="text-lg text-gray-600 mb-6">{{ $publicacion->sexoLegible() }} • {{ $publicacion->tamanoLegible() }} • {{ $publicacion->edadLegible() }}</p>
                         
                         <div class="border-t border-gray-200 pt-4 mb-6">
                             <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Acerca del Refugio</h3>
