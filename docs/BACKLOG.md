@@ -48,6 +48,9 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-32 ✅ (PR Review):** Agregadas nuevas historias de usuario (3) en el PR y revisión de código sugerida.
 *   **HU-33 ✅ (Refactoring - Mocks):** Implementación de Mocks en los test de controller para evitar el uso de factories.
 
+## 🧰 Mantenimiento
+*   **HU-49 ✅ (CI/CD, PHP 8.5, Node 22 y dependencias):** CI con PHP 8.5, Node 22, `npm ci`, `actions/checkout@v5`, `gd`/`exif` y `composer audit --locked`; Laravel 13.44.1 y Symfony 8.2.0 sin advisories. Deuda: la VM local sigue en PHP 8.4.28, falta subirla a 8.5.
+
 ## 🏃‍♂️ Sprint 7: Correcciones post-auditoría
 *   **HU-50 ✅ (Catálogos de tipo y raza):** `especies` y `razas` administradas por el admin; la publicación usa `especie_id`/`raza_id` con validación de pertenencia, la raza es obligatoria, la edad se guarda en meses (la UI acepta 1–11 meses o 1–10 años), el tamaño es Pequeño/Mediano/Grande y la foto es única, validada y optimizada a 1600 px WebP. Backfill de `Gaturro` → Gato/Mezcla y eliminación de `especie`/`edad_aproximada`.
 *   **HU-35 ✅ (Panel admin de publicaciones):** `/admin/publicaciones` deja de dar 500; lista activas y dadas de baja, la baja administrativa guarda motivo y soft delete, y restaurar una `baja` la deja `activa` (una `adoptada` conserva su estado).
