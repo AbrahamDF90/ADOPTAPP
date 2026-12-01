@@ -65,3 +65,9 @@
 
 *   No hay pantalla nueva: tras cancelar o recibir un rechazo, el adoptante puede volver a solicitar desde la publicación si hay cupo.
 *   Si ya tiene una solicitud activa, el mensaje sigue siendo «Ya enviaste una solicitud para esta mascota».
+
+## 12. Adopciones del refugio (HU-47)
+
+*   **Navegación:** “Adopciones” en el menú del refugio y botón “Ver Adopciones (N)” en el dashboard.
+*   **Panel:** `/refugio/adopciones`, 10 por página; columnas mascota, adoptante, fecha, estado de adopción y estado de la mascota.
+*   **Cambio de estado:** solo en adopciones activas (select + “Actualizar”); las canceladas se ven en modo lectura.

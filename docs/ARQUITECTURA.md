@@ -231,3 +231,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * La regla pasó de un `unique(publicacion_id, adoptante_id)` a «una solicitud activa (`pendiente`/`en_entrevista`) por publicación y adoptante», validada dentro del lock de HU-39.
 * La migración elimina el unique y agrega un índice simple en `publicacion_id` para sostener la FK en MariaDB; el `down()` restaura el unique.
 * Las solicitudes canceladas/rechazadas/cerradas se conservan como historial; el cupo de 3 se sigue validando.
+
+### Panel de adopciones (HU-47)
+
+* `Refugio\AdopcionController@index` lista las adopciones con `whereHas('publicacion', refugio_id)` y eager loading de `publicacion` y `adoptante.user`, paginadas.
+* `updateEstado` solo acepta adopciones `activa`; las canceladas quedan como historial de solo lectura.
+* `Publicacion::adopciones()` es `hasMany` (antes `hasOne`, que devolvía una arbitraria); la vista usa null-safe por si el adoptante fue dado de baja.
