@@ -27,6 +27,7 @@
 *   **Errores:** la pertenencia raza → especie se valida en el backend; no se confía solo en el `<select>`. Los formularios conservan `old()` y usan `<x-input-error>`.
 *   **Foto:** una sola, JPG/PNG/WebP, hasta 10 MB, mínimo 400×300 px; se redimensiona a 1600 px de lado mayor en WebP (o JPEG si GD no tiene WebP), con vista previa y `aspect-[4/3] object-cover`. Para fotos de celular, PHP/Nginx deben permitir 10 MB (`upload_max_filesize=12M`, `post_max_size=15M`, `client_max_body_size 15M`, `memory_limit=256M`).
 *   **Paleta:** se mantienen negro, esmeralda, ámbar, rojo y celeste; las pantallas de catálogo son tablas con `overflow-x-auto` en mobile.
+*   **Admin de publicaciones:** `/admin/publicaciones` lista activas y dadas de baja con `withTrashed()`, badges de estado y acciones; restaurar una `baja` la deja `activa` y una `adoptada` conserva su estado.
 
 ## 6. Baja y reactivación de cuentas (HU-51)
 
