@@ -237,6 +237,7 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 * **Seguridad:** Se validó la pertenencia (403 si el refugio intenta borrar la mascota de otro).
 * **Regla de Negocio:** Se solicita un "motivo de baja" antes de ocultar la publicación.
 * **SoftDeletes:** La publicación no se elimina físicamente de la base de datos, sino que se marca con `deleted_at` para conservar el historial. El estado cambia a `baja`.
+* **HU-37:** la baja también cierra las solicitudes `pendiente`/`en_entrevista` con el motivo «Publicación dada de baja por el refugio.»; las resueltas no se tocan.
 
 **Patrones de Diseño:**
 1. **SoftDeletes:** Para conservar el historial y permitir restauraciones (como hace el Admin en la HU-27).
@@ -273,3 +274,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Services/BajaAdoptanteService.php`, `app/Services/ReactivarAdoptanteService.php`, `app/Http/Controllers/Auth/ReactivarCuentaController.php`, `app/Http/Controllers/Admin/UsuarioController.php`, `app/Http/Controllers/ProfileController.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `resources/views/auth/reactivar-cuenta.blade.php`, `resources/views/admin/usuarios/adoptantes-baja.blade.php`, `tests/Feature/ReactivarCuentaTest.php`, `tests/Feature/Admin/AdoptantesBajaTest.php`.
 - **Deuda:** la reactivación autoservicio es solo para adoptantes; un refugio o admin dado de baja por el menú Perfil necesita intervención del admin (HU-36/48). El listado de bajas no busca ni filtra.
 - **Probar:** darse de baja, ir al login, “¿Diste de baja tu cuenta? Reactivala”, ingresar email/contraseña y verificar que vuelve el historial; como admin, entrar a `/admin/adoptantes/baja` y reactivar. Correr `php artisan test --filter='ReactivarCuentaTest|AdoptantesBajaTest'`.
+
+### HU-37 — La baja de publicación cierra sus solicitudes
+- **Qué:** cuando un refugio (o el admin) da de baja una publicación, sus solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja. Las `aceptada`, `cancelada`, `cerrada` y `rechazada` conservan su estado y motivo. El panel del adoptante muestra la solicitud como cerrada y no como pendiente.
+- **Patrón:** Service Layer + Transaction Script (`BajaPublicacionService`): cierre masivo de solicitudes, estado `baja` y soft delete en una sola transacción. Se usa `update()` masivo porque no hay eventos por fila.
+- **Archivos:** `app/Services/BajaPublicacionService.php`, `app/Http/Controllers/Refugio/PublicacionController.php`, `app/Http/Controllers/Admin/PublicacionController.php`, `app/Http/Controllers/Adoptante/DashboardController.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/BajaPublicacionTest.php`.
+- **Deuda:** la publicación se puede restaurar (HU-35), pero las solicitudes cerradas no se reabren; volver a solicitar tras una cancelación/cierre queda para HU-46.
+- **Probar:** dar de baja una publicación con solicitudes pendientes y verificar que pasan a `cerrada`; abrir el panel del adoptante y ver que ya no dice «Pendiente». Correr `php artisan test --filter='BajaPublicacionTest|PublicacionesAdminTest'`.

@@ -35,3 +35,4 @@
 *   **Reactivar cuenta:** pantalla con email + contraseña; si la cuenta está dada de baja, se restaura y se redirige al panel del adoptante. Errores genéricos.
 *   **Admin:** en “Adoptantes registrados” hay un botón “Ver dados de baja”. La pantalla `/admin/adoptantes/baja` muestra alias, nombre/email, DNI, fecha de baja, las mascotas adoptadas y el botón “Reactivar”.
 *   **Baja:** el menú “Perfil” y el perfil de adoptante usan el mismo servicio; las dos cancelan solicitudes y conservan la ficha.
+*   **Panel del adoptante con publicación dada de baja:** si la publicación fue dada de baja, la tarjeta muestra «Publicación dada de baja» y «Sin foto»; la solicitud figura como «Cerrada», no como «Pendiente» (HU-37).

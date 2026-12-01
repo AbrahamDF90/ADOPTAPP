@@ -18,7 +18,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-10 ✅ (Editar/Bloquear Refugio):** Admin puede editar datos del refugio o bloquearlo (si se bloquea, sus publicaciones pasan a estado "baja").
 *   **HU-11 ✅ (Crear Publicación):** Refugio sube foto de mascota...create`*.
 *   **HU-12 ✅ (Editar Publicación):** Refugio edita foto o datos de su publicación.
-*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció).
+*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció). *Corregido por HU-37: cierra las solicitudes activas.*
 *   **HU-14 ✅ (Listado Público):** Visitantes ven publicaciones `activas`. Paginación de 12.
 *   **HU-15 ✅ (Detalle Público):** Visitante ve detalle. Botón "Solicitar adopción" (solo adoptantes logueados).
 
@@ -53,3 +53,4 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-35 ✅ (Panel admin de publicaciones):** `/admin/publicaciones` deja de dar 500; lista activas y dadas de baja, la baja administrativa guarda motivo y soft delete, y restaurar una `baja` la deja `activa` (una `adoptada` conserva su estado).
 
 *   **HU-51 ✅ (Reactivación e historial):** la cuenta de adoptante se reactiva desde el login o desde el admin; se restauran usuario y perfil, se conservan las solicitudes canceladas y las adopciones, y las dos bajas usan `BajaAdoptanteService`.
+*   **HU-37 ✅ (Baja de publicación cierra solicitudes):** las solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja, dentro de una transacción; las resueltas no se tocan.
