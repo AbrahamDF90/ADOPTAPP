@@ -31,17 +31,17 @@
                 
                 @forelse($publicaciones as $publicacion)
                     <!-- Tarjeta de Mascota -->
-                    <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition duration-300">
-                        <div class="aspect-[4/3] w-full bg-gray-100 flex items-center justify-center overflow-hidden">
+                    <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition duration-300 flex flex-col h-full">
+                        <div class="aspect-[4/3] w-full bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">
                             <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="h-full w-full object-contain">
                         </div>
-                        <div class="p-4">
+                        <div class="p-4 flex flex-1 flex-col">
                             <h3 class="text-xl font-bold text-gray-800">{{ $publicacion->especieNombre() }}</h3>
                             <p class="text-sm font-semibold text-emerald-600">{{ $publicacion->razaNombre() }}</p>
                             <p class="text-sm text-gray-500 mb-2">{{ $publicacion->sexoLegible() }} • {{ $publicacion->tamanoLegible() }} • {{ $publicacion->edadLegible() }}</p>
                             <p class="text-xs text-emerald-600 font-semibold mb-4">Refugio: {{ $publicacion->refugio->nombre }}</p>
-                            
-                            <a href="{{ route('publicaciones.show', $publicacion) }}" class="block text-center w-full bg-gray-900 text-white py-2 rounded-lg hover:bg-gray-800 transition">
+
+                            <a href="{{ route('publicaciones.show', $publicacion) }}" class="mt-auto block text-center w-full bg-gray-900 text-white py-2 rounded-lg hover:bg-gray-800 transition">
                                 Ver Detalle
                             </a>
                         </div>
