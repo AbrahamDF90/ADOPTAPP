@@ -114,8 +114,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 **HU-27: Gestión de Publicaciones (Admin)**
 *   `Admin\PublicacionController`.
 *   **SoftDeletes:** Uso de `withTrashed()` para ver publicaciones dadas de baja y `restore()` para recuperarlas.
-*   Vista en `resources/views/admin/publicaciones/index.blade.php` (movida en HU-35) con tabla, badges de estado y formularios de acción.
-*   **HU-35:** la baja administrativa guarda el motivo y aplica soft delete; restaurar una publicación en `baja` la deja `activa`, y una `adoptada` conserva su estado.
+*   Vista con tabla, badges de estado y formularios de acción.
 
 **HU-28: Dashboards de Estadísticas (Admin y Refugio)**
 *   **Service Layer:** Creación de `EstadisticaService` (SRP) para centralizar las consultas de conteo.
@@ -237,7 +236,6 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 * **Seguridad:** Se validó la pertenencia (403 si el refugio intenta borrar la mascota de otro).
 * **Regla de Negocio:** Se solicita un "motivo de baja" antes de ocultar la publicación.
 * **SoftDeletes:** La publicación no se elimina físicamente de la base de datos, sino que se marca con `deleted_at` para conservar el historial. El estado cambia a `baja`.
-* **HU-37:** la baja también cierra las solicitudes `pendiente`/`en_entrevista` con el motivo «Publicación dada de baja por el refugio.»; las resueltas no se tocan.
 
 **Patrones de Diseño:**
 1. **SoftDeletes:** Para conservar el historial y permitir restauraciones (como hace el Admin en la HU-27).
@@ -267,15 +265,8 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Qué:** el tipo de animal y la raza dejaron de ser texto libre. El admin administra `especies` y `razas` (crear, editar, activar/desactivar); el refugio elige ambos con un select dependiente y la raza es obligatoria. La edad se carga como valor + unidad (meses 1–11 o años 1–10) y se guarda en `edad_meses`; el tamaño es Pequeño/Mediano/Grande. La foto es única, se valida y se optimiza a 1600 px WebP.
 - **Patrón:** Active Record + catálogo con FK; `PublicacionRequest` (FormRequest) valida la pertenencia raza → especie, edad, tamaño y foto; `CatalogoBackfill` y `FotoPublicacionService` (Service Layer) mapean los datos viejos y optimizan la imagen; Alpine para el select dependiente.
 - **Archivos:** `app/Models/Especie.php`, `app/Models/Raza.php`, `app/Http/Requests/PublicacionRequest.php`, `app/Http/Controllers/Admin/EspecieController.php` y `RazaController.php`, `database/migrations/2026_11_30_010000_create_especies_table.php` (y las tres siguientes).
-- **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). El listado admin de publicaciones se resolvió en HU-35; queda para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
+- **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). Queda para HU-35 el listado admin de publicaciones y para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
 - **Probar:** entrar como admin a `/admin/especies` y `/admin/razas`, crear una raza para Gato, publicar como refugio eligiendo Gato + Carey, tamaño Mediano, edad 3 meses y una foto JPG/PNG/WebP de hasta 10 MB; probar Perro + Carey, una edad de 12 meses o 11 años, un tamaño inválido y un PDF como foto (todos deben fallar). Correr `php artisan test --filter='PublicacionTest|CatalogoTest'`.
-
-### HU-35 — Panel admin de publicaciones
-- **Qué:** `GET /admin/publicaciones` dejó de dar 500; el admin ve activas y dadas de baja, puede darlas de baja con motivo y restaurarlas. Al restaurar una `baja` vuelve a `activa`; una `adoptada` conserva su estado.
-- **Patrón:** MVC + SoftDeletes + Transaction Script; `withTrashed()` en el listado y `restore()` con recomputo de estado.
-- **Archivos:** `app/Http/Controllers/Admin/PublicacionController.php`, `resources/views/admin/publicaciones/index.blade.php`, `resources/views/admin/dashboard.blade.php`, `tests/Feature/Admin/PublicacionesAdminTest.php`.
-- **Deuda:** el listado no filtra por estado ni busca, y el admin no puede editar los datos de la publicación (solo baja/restaura). Si crece, extraer filtros a un servicio (HU-48).
-- **Probar:** entrar como admin a `/admin/publicaciones`, dar de baja una publicación y restaurarla; verificar que vuelve a la galería. Correr `php artisan test --filter=PublicacionesAdminTest`.
 
 ### HU-51 — Reactivación de cuenta e historial
 - **Qué:** una cuenta de adoptante dada de baja puede reactivarse desde el login con email y contraseña, o desde el admin en “Dados de baja”. Se restauran usuario y perfil, pero no se resucitan solicitudes: las canceladas y las adopciones quedan como historial. Las dos bajas (perfil de adoptante y menú Perfil de Breeze) ahora usan el mismo servicio.
@@ -283,10 +274,3 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Services/BajaAdoptanteService.php`, `app/Services/ReactivarAdoptanteService.php`, `app/Http/Controllers/Auth/ReactivarCuentaController.php`, `app/Http/Controllers/Admin/UsuarioController.php`, `app/Http/Controllers/ProfileController.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `resources/views/auth/reactivar-cuenta.blade.php`, `resources/views/admin/usuarios/adoptantes-baja.blade.php`, `tests/Feature/ReactivarCuentaTest.php`, `tests/Feature/Admin/AdoptantesBajaTest.php`.
 - **Deuda:** la reactivación autoservicio es solo para adoptantes; un refugio o admin dado de baja por el menú Perfil necesita intervención del admin (HU-36/48). El listado de bajas no busca ni filtra.
 - **Probar:** darse de baja, ir al login, “¿Diste de baja tu cuenta? Reactivala”, ingresar email/contraseña y verificar que vuelve el historial; como admin, entrar a `/admin/adoptantes/baja` y reactivar. Correr `php artisan test --filter='ReactivarCuentaTest|AdoptantesBajaTest'`.
-
-### HU-37 — La baja de publicación cierra sus solicitudes
-- **Qué:** cuando un refugio (o el admin) da de baja una publicación, sus solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja. Las `aceptada`, `cancelada`, `cerrada` y `rechazada` conservan su estado y motivo. El panel del adoptante muestra la solicitud como cerrada y no como pendiente.
-- **Patrón:** Service Layer + Transaction Script (`BajaPublicacionService`): cierre masivo de solicitudes, estado `baja` y soft delete en una sola transacción. Se usa `update()` masivo porque no hay eventos por fila.
-- **Archivos:** `app/Services/BajaPublicacionService.php`, `app/Http/Controllers/Refugio/PublicacionController.php`, `app/Http/Controllers/Admin/PublicacionController.php`, `app/Http/Controllers/Adoptante/DashboardController.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/BajaPublicacionTest.php`.
-- **Deuda:** la publicación se puede restaurar (HU-35), pero las solicitudes cerradas no se reabren; volver a solicitar tras una cancelación/cierre queda para HU-46.
-- **Probar:** dar de baja una publicación con solicitudes pendientes y verificar que pasan a `cerrada`; abrir el panel del adoptante y ver que ya no dice «Pendiente». Correr `php artisan test --filter='BajaPublicacionTest|PublicacionesAdminTest'`.
