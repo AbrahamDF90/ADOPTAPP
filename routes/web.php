@@ -32,7 +32,12 @@ Route::get('/publicaciones/{publicacion}', [HomeController::class, 'show'])->nam
 // RUTAS GENERALES (Usuarios autenticados)
 // =========================================================================
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    return match (auth()->user()->role) {
+        'admin' => redirect()->route('admin.dashboard'),
+        'refugio' => redirect()->route('refugio.dashboard'),
+        'adoptante' => redirect()->route('adoptante.dashboard'),
+        default => redirect('/'),
+    };
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {

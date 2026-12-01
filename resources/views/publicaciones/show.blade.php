@@ -14,8 +14,8 @@
             <div class="bg-white rounded-2xl shadow-xl overflow-hidden md:flex">
                 
                 {{-- Foto de la mascota (ocupa la mitad en escritorio) --}}
-                <div class="md:w-1/2">
-                    <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="w-full aspect-[4/3] md:aspect-auto md:h-full object-cover">
+                <div class="md:w-1/2 bg-gray-100 flex items-center justify-center">
+                    <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="w-full h-64 md:h-full object-contain">
                 </div>
 
                 {{-- Información de la mascota --}}
