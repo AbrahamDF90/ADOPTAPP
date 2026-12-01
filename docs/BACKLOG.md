@@ -7,7 +7,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-01 ✅ (Infraestructura):** VM Debian 13, Nginx, PHP 8.4, MariaDB. Backup diario configurado.
 *   **HU-02 ✅ (Git):** Repositorio en GitHub. Ramas `main` (prod) y `develop` (dev). Estrategia GitFlow.
 *   **HU-03 ✅ (Base de Datos):** MER diseñado. Migraciones creadas con SoftDeletes y llaves foráneas.
-*   **HU-04 ✅ (Breeze):** Login, registro y reseteo de contraseña. SMTP Brevo configurado.
+*   **HU-04 ✅ (Breeze):** Login, registro y reseteo de contraseña. SMTP Brevo configurado. *Corregido por HU-43: verificación de email real y exigida para solicitar.*
 *   **HU-05 ✅ (Roles):** Middleware `RoleMiddleware` protege rutas. 3 roles: admin, refugio, adoptante.
 *   **HU-06 ✅ (Registro Adoptante):** Registro extendido. Transacción en BD (User + Adoptante). Test Pest al 82%.
 
@@ -61,6 +61,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-39 ✅ (Cupo de 3 a prueba de concurrencia):** `SolicitudController@store` bloquea la publicación con `lockForUpdate` y cuenta/crea/actualiza dentro de la misma transacción; la notificación se envía solo si se creó.
 *   **HU-40 ✅ (Aceptar sin dobles adopciones):** la aceptación bloquea solicitud y publicación, revalida dentro de la transacción y rechaza si ya hay una adopción activa; doble clic no crea duplicados.
 *   **HU-36 ✅ (Bloqueo real de refugios):** middleware `refugio.activo` + login rechazado; al bloquear se despublican y cierran solicitudes, al desbloquear se reactivan solo las bajas del bloqueo.
-*   **Pendientes del Sprint 7:** HU-43 (email verificado), HU-44 (rechazo con motivo), HU-45 (entrevistas), HU-46 (re-solicitud), HU-47 (UI adopciones), HU-48 (servicios).
+*   **Pendientes del Sprint 7:** HU-44 (rechazo con motivo), HU-45 (entrevistas), HU-46 (re-solicitud), HU-47 (UI adopciones), HU-48 (servicios).
 *   **HU-41 ✅ (Notificar al adoptante):** aceptar/revertir notifican con `SolicitudStatusNotification` después del commit, sin duplicar y sin romper si el adoptante fue dado de baja.
 *   **HU-42 ✅ (Bandeja del refugio):** `/refugio/notificaciones` con contador, paginación de 10, marcar como leída y aislamiento por usuario.
+*   **HU-43 ✅ (Verificación de email):** `MustVerifyEmail` + `verified` en `solicitudes.store`; el registro envía `VerifyEmail` y redirige a `/verify-email`; el admin marca verificados a los refugios que crea.

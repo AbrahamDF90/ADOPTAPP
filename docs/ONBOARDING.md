@@ -27,6 +27,8 @@ DB_PASSWORD=tu_clave
 MAIL_MAILER=log
 ```
 
+**Verificación de email (HU-43):** en local, con `MAIL_MAILER=log`, el correo de verificación se ve en `storage/logs/laravel.log`; si usás Mailpit, en `http://localhost:8025`. El registro redirige a `/verify-email` y las solicitudes exigen la cuenta verificada.
+
 ```bash
 # crear la base (una vez)
 mariadb -u root -p -e "CREATE DATABASE adoptapp_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
