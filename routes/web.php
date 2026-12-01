@@ -72,6 +72,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     // HU-26
     Route::get('/adoptantes', [UsuarioController::class, 'adoptantes'])->name('admin.adoptantes.index');
     Route::get('/refugios', [UsuarioController::class, 'refugios'])->name('admin.refugios.index');
+    // HU-51: historial y reactivación de adoptantes dados de baja
+    Route::get('/adoptantes/baja', [UsuarioController::class, 'adoptantesBaja'])->name('admin.adoptantes.baja');
+    Route::post('/adoptantes/{id}/reactivar', [UsuarioController::class, 'reactivar'])->name('admin.adoptantes.reactivar');
     // HU-27
     Route::get('/publicaciones', [AdminPublicacionController::class, 'index'])->name('admin.publicaciones.index');
     Route::delete('/publicaciones/{publicacion}', [AdminPublicacionController::class, 'destroy'])->name('admin.publicaciones.destroy');
