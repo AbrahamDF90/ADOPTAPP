@@ -151,7 +151,7 @@ No incluye: API pública, aplicación móvil, pagos, chat interno, multi-idioma,
 
 El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 
-## 11. Anexo: módulos y servicios recientes (HU-50/51/37/38)
+## 11. Anexo: módulos y servicios recientes (HU-50/51/37/38/39)
 
 ### Catálogos de especie y raza (HU-50)
 
@@ -179,3 +179,7 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * El estado es derivado: `activa` si hay menos de 3 solicitudes activas; `completa` si hay 3. Se bloquea la publicación con `lockForUpdate` para preparar HU-40.
 * Las solicitudes `cerrada` al aceptar no se reabren. Si otra adopción activa sigue vigente, el estado de la publicación no se toca.
 
+### Solicitud y cupo (HU-39)
+
+* `SolicitudController@store` bloquea la publicación con `lockForUpdate`, cuenta las solicitudes `pendiente`/`en_entrevista`, valida duplicado y estado, crea la solicitud y, si llega a 3, la pasa a `completa` en la misma transacción.
+* La notificación al refugio se envía solo si la solicitud se creó. SQLite no prueba concurrencia real; el lock queda listo para MariaDB.

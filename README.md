@@ -69,7 +69,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 
 **HU-16: Creación de Solicitud de Adopción**
 *   **Validaciones estrictas:** El adoptante no puede duplicar solicitudes, y una publicación no puede superar las 3 solicitudes activas.
-*   **Transaction Script:** `DB::transaction` para guardar la solicitud y, si es la tercera, actualizar el estado a `completa` de forma segura.
+*   **Transaction Script + Lock:** el conteo del cupo, la validación de duplicados y la creación van dentro de la misma transacción con la publicación bloqueada (`lockForUpdate`, HU-39); si es la tercera, se actualiza a `completa`. La notificación se envía solo si la solicitud se creó.
 
 **HU-18: Ver Solicitudes del Adoptante**
 *   Se creó el `DashboardController` para el perfil del adoptante.
@@ -297,3 +297,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `tests/Feature/RevertirAdopcionTest.php`.
 - **Deuda:** las solicitudes `cerrada` no se reabren; volver a solicitar después de un cierre queda para HU-46. Extraer `RevertirAdopcionService` para bajar el controlador de 50 líneas queda para HU-48.
 - **Probar:** aceptar una solicitud, revertir la adopción y verificar que la publicación aparece en la galería, su detalle responde 200 y otro adoptante puede solicitar. Correr `php artisan test --filter=RevertirAdopcionTest`.
+
+### HU-39 — Cupo de 3 a prueba de concurrencia
+- **Qué:** el conteo de solicitudes activas, la validación de duplicados, la creación y el paso a `completa` ocurren dentro de una transacción con la publicación bloqueada (`lockForUpdate`). Dos requests simultáneos ya no pueden crear una cuarta solicitud. La notificación al refugio se envía solo si la solicitud se creó.
+- **Patrón:** Transaction Script + `lockForUpdate`; el bloqueo serializa el cupo por publicación. El estado se decide con el conteo leído dentro de la transacción, no antes.
+- **Archivos:** `app/Http/Controllers/Adoptante/SolicitudController.php`, `tests/Feature/CrearSolicitudTest.php`.
+- **Deuda:** SQLite no permite probar concurrencia real; el test verifica que el conteo corre dentro de la transacción y el lock queda listo para MariaDB. La re-solicitud después de una cancelación/cierre sigue en HU-46.
+- **Probar:** con 2 activas, la tercera deja la publicación `completa`; con 3, la cuarta se rechaza sin crear nada; una publicación no activa y un duplicado también se rechazan. Correr `php artisan test --filter=CrearSolicitudTest`.
