@@ -213,3 +213,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `App\Models\User` implementa `MustVerifyEmail`; el trait por sí solo no alcanza porque Laravel comprueba `instanceof`.
 * El registro dispara `Registered` y redirige a `verification.notice`; `solicitudes.store` lleva `verified`, así que un adoptante no verificado es redirigido y no crea la solicitud.
 * Los refugios creados por el admin se marcan con `markEmailAsVerified()`. Los usuarios existentes con `email_verified_at` nulo conservan el acceso general; solo se les exige verificar para solicitar.
+
+### Rechazo de solicitudes (HU-44)
+
+* `SolicitudRefugioController@rechazar` valida pertenencia y motivo, bloquea solicitud/publicación y revalida el estado dentro de la transacción.
+* La solicitud pasa a `rechazada` con `motivo_cierre`; se recalcula la publicación (`activa`/`completa`) y se notifica al adoptante con `SolicitudStatusNotification` (`rechazada`) después del commit.
+* El estado `rechazada` se agregó al filtro del listado y al historial del adoptante; la solicitud no se borra.
