@@ -28,7 +28,7 @@ class AdopcionController extends Controller
 
         $adopciones = Adopcion::query()
             ->whereHas('publicacion', fn ($query) => $query->where('refugio_id', $refugio->id))
-            ->with(['publicacion.especie', 'publicacion.raza', 'adoptante.user'])
+            ->with(['publicacion.raza.especie', 'publicacion.raza', 'adoptante.user'])
             ->latest()
             ->paginate(10);
 

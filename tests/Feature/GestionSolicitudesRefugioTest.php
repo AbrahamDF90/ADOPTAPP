@@ -21,7 +21,6 @@ test('un refugio ve solo las solicitudes de sus publicaciones', function () {
 
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
-        'especie_id' => $perro->id,
     ]);
 
     // 2. Refugio ajeno
@@ -29,7 +28,6 @@ test('un refugio ve solo las solicitudes de sus publicaciones', function () {
     $refugioAjeno = Refugio::factory()->create(['user_id' => $userRefugioAjeno->id]);
     $publicacionAjena = Publicacion::factory()->create([
         'refugio_id' => $refugioAjeno->id,
-        'especie_id' => $gato->id,
     ]);
 
     // 3. Adoptante (Nombre: Juan Perez, Alias: FirulaisLover)

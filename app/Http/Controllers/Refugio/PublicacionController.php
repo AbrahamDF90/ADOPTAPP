@@ -41,7 +41,6 @@ class PublicacionController extends Controller
         Publicacion::create([
             'refugio_id' => auth()->user()->refugio->id,
             'foto' => $rutaFoto,
-            'especie_id' => $request->input('especie_id'),
             'raza_id' => $request->input('raza_id'),
             'sexo' => $request->input('sexo'),
             'tamano' => $request->input('tamano'),
@@ -76,7 +75,6 @@ class PublicacionController extends Controller
         }
 
         $publicacion->fill([
-            'especie_id' => $request->input('especie_id'),
             'raza_id' => $request->input('raza_id'),
             'sexo' => $request->input('sexo'),
             'tamano' => $request->input('tamano'),
@@ -129,7 +127,7 @@ class PublicacionController extends Controller
     {
         $especies = Especie::activas()->orderBy('nombre')->get();
 
-        if ($publicacion->exists && $publicacion->especie && ! $especies->contains('id', $publicacion->especie_id)) {
+        if ($publicacion->exists && $publicacion->especie && ! $especies->contains('id', $publicacion->raza?->especie_id)) {
             $especies->push($publicacion->especie);
         }
 

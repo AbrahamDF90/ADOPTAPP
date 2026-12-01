@@ -17,10 +17,9 @@ class PublicacionFactory extends Factory
     {
         return [
             'refugio_id' => Refugio::factory(),
-            'especie_id' => Especie::factory(),
-            'raza_id' => function (array $attributes) {
+            'raza_id' => function () {
                 return Raza::factory()->create([
-                    'especie_id' => $attributes['especie_id'],
+                    'especie_id' => Especie::factory(),
                 ])->id;
             },
             'sexo' => $this->faker->randomElement(array_keys(Publicacion::SEXOS)),
