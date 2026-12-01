@@ -185,6 +185,7 @@ El diseño visual del sistema se basa en el logotipo oficial, utilizando una int
 ¡Bienvenido al equipo de ADOPTAPP! Para empezar a codificar, es **obligatorio** leer los siguientes documentos en la carpeta `/docs`:
 1. `docs/ARQUITECTURA.md`: Entender el stack, los patrones de diseño y las reglas de escalabilidad (SOLID).
 2. `docs/REGLAS_CODIGO.md`: Normas de comentarios y documentación.
+3. `docs/GUIA_PRUEBAS.md`: Checklist de pruebas manuales por rol (para QA y compañeros).
 
 ### 🛠️ Flujo de trabajo por Historia de Usuario (HU)
 Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar para no romper el sistema:
