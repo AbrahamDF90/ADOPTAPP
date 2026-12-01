@@ -12,21 +12,27 @@ class AdminSeeder extends Seeder
     {
         $password = Hash::make('admin1234');
 
-        foreach ([
-            'admin1@adoptapp.com' => 'Admin Turno Mañana',
-            'admin2@adoptapp.com' => 'Admin Turno Tarde',
-            'admin3@adoptapp.com' => 'Admin Turno Noche',
-        ] as $email => $name) {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'password' => $password,
-                'role' => 'admin',
-            ]);
+        // Admin principal con mail real: queda SIN verificar para poder probar
+        // el flujo de verificación por email.
+        User::create([
+            'name' => 'Admin Turno Mañana',
+            'email' => 'sixtoservian@gmail.com',
+            'password' => $password,
+            'role' => 'admin',
+        ]);
 
-            // El login redirige a /dashboard, que exige `verified`: los admins
-            // se crean ya verificados para no quedar atrapados en la verificación.
-            $user->markEmailAsVerified();
-        }
+        User::create([
+            'name' => 'Admin Turno Tarde',
+            'email' => 'admin2@adoptapp.com',
+            'password' => $password,
+            'role' => 'admin',
+        ]);
+
+        User::create([
+            'name' => 'Admin Turno Noche',
+            'email' => 'admin3@adoptapp.com',
+            'password' => $password,
+            'role' => 'admin',
+        ]);
     }
 }
