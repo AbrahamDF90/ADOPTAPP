@@ -48,7 +48,7 @@ Route::middleware(['auth', 'role:adoptante'])->prefix('mi-perfil')->group(functi
     // HU-18
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('adoptante.dashboard');
     // HU-16
-    Route::post('/publicaciones/{publicacion}/solicitar', [SolicitudController::class, 'store'])->name('solicitudes.store');
+    Route::post('/publicaciones/{publicacion}/solicitar', [SolicitudController::class, 'store'])->middleware('verified')->name('solicitudes.store');
     // HU-24
     Route::get('/notificaciones', [NotificacionController::class, 'index'])->name('adoptante.notificaciones.index');
     Route::patch('/notificaciones/{id}/leer', [NotificacionController::class, 'markAsRead'])->name('adoptante.notificaciones.leer');
