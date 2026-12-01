@@ -3,8 +3,8 @@
 Este proyecto es una plataforma web diseñada para centralizar la adopción de mascotas, conectando refugios con potenciales adoptantes mediante un proceso transparente y controlado.
 
 ## 🛠️ Stack Tecnológico
-*   **Backend:** Laravel 13 (PHP 8.4+, CI con PHP 8.5)
-*   **Frontend:** Blade + Tailwind CSS + Vite (Node 22)
+*   **Backend:** Laravel 13 (PHP 8.4.27)
+*   **Frontend:** Blade + Tailwind CSS + Vite
 *   **Base de Datos:** MariaDB
 *   **Servidor:** Debian 13 (VM en Proxmox) + Nginx
 
@@ -52,11 +52,10 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 **HU-11: Crear Publicación (Refugio)**
 *   El refugio puede subir una foto y datos de la mascota.
 *   **Storage Pattern:** Uso de `store('publicaciones', 'public')` para guardar la imagen en el disco.
-*   **HU-50:** el tipo de animal y la raza se eligen del catálogo; la edad se carga como valor + unidad (meses o años).
 
 **HU-14: Galería Pública de Mascotas**
 *   Se creó el `HomeController` para manejar la página de inicio.
-*   **Eager Loading:** `with(['refugio', 'especie', 'raza'])` para optimizar el rendimiento (evita el problema N+1).
+*   **Eager Loading:** `with('refugio')` para optimizar el rendimiento (evita el problema N+1).
 *   **Paginación Nativa:** 12 ítems por página.
 *   La vista se maquetó con **Tailwind CSS** usando CSS Grid (`grid-cols-1 md:grid-cols-4`).
 
@@ -199,24 +198,17 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 3. **Storage Pattern:** Abstracción del manejo de archivos.
 4. **Route Model Binding:** Inyección automática de la `Publicacion` desde la URL.
 
-### HU-08: Baja de Cuenta del Adoptante (corregida por HU-34)
+### HU-08: Baja de Cuenta del Adoptante
 **Solución Implementada:**
 * Se agregó el método `destroy` al `Adoptante\PerfilController` para procesar la baja del usuario.
 * **Transaction Script:** Se utilizó `DB::transaction` para garantizar la atomicidad del proceso: se cancelan las solicitudes activas del adoptante y luego se borra lógicamente su perfil y su cuenta de usuario.
-* **SoftDeletes:** Se implementó el borrado lógico en los modelos `User` y `Adoptante` para no perder el historial de adopciones. La cuenta no se «recupera» automáticamente: el DNI y el email no se liberan y un nuevo registro con esos datos se rechaza.
+* **SoftDeletes:** Se implementó el borrado lógico en los modelos `User` y `Adoptante` para no perder el historial de adopciones. Si el usuario se vuelve a registrar con el mismo DNI, el sistema podrá recuperar su historial previo.
 * **Seguridad:** Se cerró la sesión del usuario (`Auth::logout()`) y se invalidó la sesión tras la baja.
 
 **Patrones de Diseño:**
 1. **SoftDeletes:** Trait de Laravel para borrado lógico.
 2. **Transaction Script:** Uso de `DB::transaction` para asegurar la integridad de los datos.
 3. **MVC:** Lógica en el Controlador y botón de acción en la Vista.
-
-### HU-34 — Baja de cuenta sin pérdida de historial
-- **Qué:** la baja del adoptante ahora es lógica en `users` y `adoptantes`; las solicitudes activas pasan a `cancelada` y las adopciones se conservan. Mientras está dada de baja no puede iniciar sesión; desde HU-51 puede reactivarla. No puede registrar el mismo DNI/email.
-- **Patrón:** SoftDeletes + Transaction Script en `Adoptante\PerfilController@destroy`; logout después de la transacción.
-- **Archivos:** `app/Models/User.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `database/migrations/2026_11_30_000000_add_soft_deletes_to_users_table.php`, `tests/Feature/BajaAdoptanteTest.php`.
-- **Deuda:** resuelta en HU-51: `BajaAdoptanteService` unifica la baja del perfil y la de Breeze, y el admin ya ve el historial en “Dados de baja”.
-- **Probar:** darse de baja desde `mi-perfil/perfil`, verificar que no se puede volver a entrar y que la solicitud quedó cancelada; correr `php artisan test --filter=BajaAdoptante`.
 
 ### HU-17: Cancelar Solicitud de Adopción
 **Solución Implementada:**
@@ -251,26 +243,3 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 **Patrones de Diseño:**
 1. **Transaction Script:** Para coordinar la actualización del refugio y sus publicaciones.
 2. **Active Record:** Uso de `update()` sobre el modelo `Refugio` y su relación `publicaciones()`.
-
-### HU-49 — CI, PHP 8.5, Node 22 y dependencias
-- **Qué:** el CI quedó fijado a PHP 8.5 y Node 22, con `npm ci`, `checkout@v5`, `setup-node` y `composer audit --locked`. Se actualizaron Laravel (13.44.1) y Symfony (8.2.0) para cerrar los advisories de noviembre 2026; `composer audit` y `npm audit` quedan limpios.
-- **Patrón:** CI/CD (GitHub Actions) + gestión de dependencias; el workflow es la fuente de verdad de las versiones de PHP/Node.
-- **Archivos:** `.github/workflows/ci.yml`, `composer.json`, `composer.lock`, `package.json`, `README.md`, `docs/CI.md`.
-- **Deuda:** la máquina local y la VM siguen en PHP 8.4.28; hay que subirlas a 8.5 (no a 8.6: Laravel 13 solo soporta 8.3–8.5). El deploy no corre `composer audit`.
-- **Probar:** abrir un PR a `develop` y ver el workflow; localmente `composer audit`, `npm ci`, `npm run build`, `php artisan test` y `./vendor/bin/pint --test`.
-
-**Decisión:** se eligió PHP 8.5 porque es la última rama soportada por Laravel 13; PHP 8.6.0 es la última estable de PHP pero todavía no está soportada por el framework. Node 22 porque Vite 8 exige `^20.19.0 || >=22.12.0`. `npm ci` y `composer audit --locked` se agregaron para que el CI sea reproducible y falle ante un advisory. Ver [docs/CI.md](docs/CI.md).
-
-### HU-50: Catálogos de tipo de animal y raza (Admin)
-- **Qué:** el tipo de animal y la raza dejaron de ser texto libre. El admin administra `especies` y `razas` (crear, editar, activar/desactivar); el refugio elige ambos con un select dependiente y la raza es obligatoria. La edad se carga como valor + unidad (meses 1–11 o años 1–10) y se guarda en `edad_meses`; el tamaño es Pequeño/Mediano/Grande. La foto es única, se valida y se optimiza a 1600 px WebP.
-- **Patrón:** Active Record + catálogo con FK; `PublicacionRequest` (FormRequest) valida la pertenencia raza → especie, edad, tamaño y foto; `CatalogoBackfill` y `FotoPublicacionService` (Service Layer) mapean los datos viejos y optimizan la imagen; Alpine para el select dependiente.
-- **Archivos:** `app/Models/Especie.php`, `app/Models/Raza.php`, `app/Http/Requests/PublicacionRequest.php`, `app/Http/Controllers/Admin/EspecieController.php` y `RazaController.php`, `database/migrations/2026_11_30_010000_create_especies_table.php` (y las tres siguientes).
-- **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). Queda para HU-35 el listado admin de publicaciones y para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
-- **Probar:** entrar como admin a `/admin/especies` y `/admin/razas`, crear una raza para Gato, publicar como refugio eligiendo Gato + Carey, tamaño Mediano, edad 3 meses y una foto JPG/PNG/WebP de hasta 10 MB; probar Perro + Carey, una edad de 12 meses o 11 años, un tamaño inválido y un PDF como foto (todos deben fallar). Correr `php artisan test --filter='PublicacionTest|CatalogoTest'`.
-
-### HU-51 — Reactivación de cuenta e historial
-- **Qué:** una cuenta de adoptante dada de baja puede reactivarse desde el login con email y contraseña, o desde el admin en “Dados de baja”. Se restauran usuario y perfil, pero no se resucitan solicitudes: las canceladas y las adopciones quedan como historial. Las dos bajas (perfil de adoptante y menú Perfil de Breeze) ahora usan el mismo servicio.
-- **Patrón:** Service Layer + Transaction Script (`BajaAdoptanteService`, `ReactivarAdoptanteService`) + SoftDeletes; `withTrashed()` para buscar y restaurar; `onlyTrashed()` en el listado admin.
-- **Archivos:** `app/Services/BajaAdoptanteService.php`, `app/Services/ReactivarAdoptanteService.php`, `app/Http/Controllers/Auth/ReactivarCuentaController.php`, `app/Http/Controllers/Admin/UsuarioController.php`, `app/Http/Controllers/ProfileController.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `resources/views/auth/reactivar-cuenta.blade.php`, `resources/views/admin/usuarios/adoptantes-baja.blade.php`, `tests/Feature/ReactivarCuentaTest.php`, `tests/Feature/Admin/AdoptantesBajaTest.php`.
-- **Deuda:** la reactivación autoservicio es solo para adoptantes; un refugio o admin dado de baja por el menú Perfil necesita intervención del admin (HU-36/48). El listado de bajas no busca ni filtra.
-- **Probar:** darse de baja, ir al login, “¿Diste de baja tu cuenta? Reactivala”, ingresar email/contraseña y verificar que vuelve el historial; como admin, entrar a `/admin/adoptantes/baja` y reactivar. Correr `php artisan test --filter='ReactivarCuentaTest|AdoptantesBajaTest'`.

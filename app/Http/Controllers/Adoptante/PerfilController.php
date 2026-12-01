@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Adoptante;
 
 use App\Http\Controllers\Controller;
-use App\Services\BajaAdoptanteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class PerfilController extends Controller
@@ -64,20 +64,34 @@ class PerfilController extends Controller
     /**
      * Da de baja la cuenta del adoptante (SoftDelete).
      *
-     * Patrón: Service Layer + Transaction Script. `BajaAdoptanteService`
-     * cancela las solicitudes activas y da de baja el perfil y el usuario
-     * en una sola transacción. Es el mismo servicio que usa la baja genérica
-     * de Breeze, así los dos caminos dejan la ficha completa.
+     * Patrones de Diseño:
+     * 1. SoftDeletes: Se usa el borrado lógico para no perder el historial de adopciones.
+     * 2. Transaction Script: Se usa DB::transaction para cancelar las solicitudes y borrar la cuenta de forma atómica.
      *
-     * Regla de Negocio: el email y el DNI no se liberan; el historial
-     * (solicitudes y adopciones) se conserva para una eventual reactivación.
+     * Regla de Negocio: Al darse de baja, todas sus solicitudes pendientes o en entrevista se cancelan.
      */
-    public function destroy(Request $request, BajaAdoptanteService $bajas)
+    public function destroy(Request $request)
     {
-        $bajas->darDeBaja($request->user());
+        $user = $request->user();
+        $adoptante = $user->adoptante;
 
-        // El logout va después de la transacción: con SoftDeletes el modelo
-        // sigue existiendo y el guard no reinserta la fila.
+        // 1. Transacción para asegurar integridad de datos
+        DB::transaction(function () use ($user, $adoptante) {
+
+            // 2. Cancelar solicitudes activas del adoptante
+            $adoptante->solicitudes()
+                ->whereIn('estado', ['pendiente', 'en_entrevista'])
+                ->update([
+                    'estado' => 'cancelada',
+                    'motivo_cierre' => 'Cuenta del adoptante dada de baja.',
+                ]);
+
+            // 3. Borrar lógicamente el perfil de adoptante y el usuario
+            $adoptante->delete(); // SoftDelete en tabla adoptantes
+            $user->delete();      // SoftDelete en tabla users
+        });
+
+        // 4. Cerrar sesión y redirigir
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

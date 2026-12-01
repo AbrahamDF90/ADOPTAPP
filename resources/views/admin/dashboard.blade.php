@@ -75,12 +75,6 @@
                     <a href="{{ route('admin.refugios.index') }}" class="bg-emerald-600 text-white px-4 py-2 rounded hover:bg-emerald-700 transition">
                         Ver Refugios
                     </a>
-                    <a href="{{ route('admin.especies.index') }}" class="bg-emerald-600 text-white px-4 py-2 rounded hover:bg-emerald-700 transition">
-                        Especies
-                    </a>
-                    <a href="{{ route('admin.razas.index') }}" class="bg-emerald-600 text-white px-4 py-2 rounded hover:bg-emerald-700 transition">
-                        Razas
-                    </a>
                 </div>
             </div>
         </div>

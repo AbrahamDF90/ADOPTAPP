@@ -26,11 +26,10 @@
                 @forelse($publicaciones as $publicacion)
                     <!-- Tarjeta de Mascota -->
                     <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition duration-300">
-                        <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="w-full aspect-[4/3] object-cover">
+                        <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="Mascota" class="w-full h-48 object-cover">
                         <div class="p-4">
-                            <h3 class="text-xl font-bold text-gray-800">{{ $publicacion->especieNombre() }}</h3>
-                            <p class="text-sm font-semibold text-emerald-600">{{ $publicacion->razaNombre() }}</p>
-                            <p class="text-sm text-gray-500 mb-2">{{ $publicacion->sexoLegible() }} • {{ $publicacion->tamanoLegible() }} • {{ $publicacion->edadLegible() }}</p>
+                            <h3 class="text-xl font-bold text-gray-800">{{ $publicacion->especie }}</h3>
+                            <p class="text-sm text-gray-500 mb-2">{{ $publicacion->sexo }} • {{ $publicacion->edad_aproximada }}</p>
                             <p class="text-xs text-emerald-600 font-semibold mb-4">Refugio: {{ $publicacion->refugio->nombre }}</p>
                             
                             <a href="{{ route('publicaciones.show', $publicacion) }}" class="block text-center w-full bg-gray-900 text-white py-2 rounded-lg hover:bg-gray-800 transition">

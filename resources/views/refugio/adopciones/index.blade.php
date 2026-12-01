@@ -18,7 +18,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @foreach($adopciones as $adopcion)
                         <div class="bg-white p-6 rounded-lg shadow">
-                            <p><strong>Mascota:</strong> {{ $adopcion->publicacion->especieNombre() }}</p>
+                            <p><strong>Mascota:</strong> {{ $adopcion->publicacion->especie }}</p>
                             <p><strong>Estado actual:</strong> {{ ucfirst($adopcion->estado_mascota) }}</p>
 
                             <form method="POST" action="{{ route('refugio.adopciones.estado', $adopcion) }}" class="mt-4 flex gap-2">

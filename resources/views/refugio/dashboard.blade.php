@@ -61,12 +61,12 @@
             {{-- Listado de Publicaciones (HU-12 y HU-13) --}}
             <h4 class="text-xl font-bold mb-4 text-gray-800">Mis Publicaciones</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @forelse($publicaciones as $publicacion)
+                @forelse(auth()->user()->refugio->publicaciones as $publicacion)
                     <div class="bg-white border border-gray-200 rounded-lg p-4 flex flex-col justify-between shadow-sm">
                         <div>
-                            <img src="{{ asset('storage/' . $publicacion->foto) }}" class="w-full aspect-[4/3] object-cover rounded mb-3">
-                            <h5 class="font-bold text-lg text-gray-800">{{ $publicacion->especieNombre() }} ({{ $publicacion->sexoLegible() }})</h5>
-                            <p class="text-sm text-gray-500 mb-2">{{ $publicacion->razaNombre() }} • {{ $publicacion->tamanoLegible() }} • {{ $publicacion->edadLegible() }}</p>
+                            <img src="{{ asset('storage/' . $publicacion->foto) }}" class="w-full h-40 object-cover rounded mb-3">
+                            <h5 class="font-bold text-lg text-gray-800">{{ $publicacion->especie }} ({{ $publicacion->sexo }})</h5>
+                            <p class="text-sm text-gray-500 mb-2">{{ $publicacion->edad_aproximada }}</p>
                             
                             {{-- Badge de estado --}}
                             <p class="text-xs font-bold mt-2 uppercase 

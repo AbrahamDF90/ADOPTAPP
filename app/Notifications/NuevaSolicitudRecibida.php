@@ -46,7 +46,7 @@ class NuevaSolicitudRecibida extends Notification
             'solicitud_id' => $this->solicitud->id,
             'publicacion_id' => $this->solicitud->publicacion_id,
             'adoptante_nombre' => $this->solicitud->adoptante->user->name,
-            'especie' => $this->solicitud->publicacion->especieNombre(),
+            'especie' => $this->solicitud->publicacion->especie,
             'mensaje' => 'Has recibido una nueva solicitud de adopción.',
         ];
     }

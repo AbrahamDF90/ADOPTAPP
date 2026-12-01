@@ -26,7 +26,7 @@
                                 {{-- Imagen de la mascota --}}
                                 <img src="{{ asset('storage/' . $solicitud->publicacion->foto) }}" class="w-16 h-16 object-cover rounded-md" alt="Mascota">
                                 <div>
-                                    <h4 class="font-bold text-gray-800">{{ $solicitud->publicacion->especieNombre() }}</h4>
+                                    <h4 class="font-bold text-gray-800">{{ $solicitud->publicacion->especie }}</h4>
                                     {{-- Formateo de fecha con Carbon --}}
                                     <p class="text-sm text-gray-500">Solicitado el: {{ $solicitud->created_at->format('d/m/Y') }}</p>
                                 </div>

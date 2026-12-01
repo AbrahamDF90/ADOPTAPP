@@ -1,9 +1,8 @@
 <?php
 
-use App\Models\Especie;
 use App\Models\Publicacion;
-use App\Models\Raza;
 use App\Models\Refugio;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -13,39 +12,24 @@ uses(RefreshDatabase::class);
 test('un refugio puede editar su propia publicacion', function () {
     Storage::fake('public');
 
-    // Arrange: catálogo sembrado por la migración de HU-50
-    $gato = Especie::where('nombre', 'Gato')->firstOrFail();
-    $carey = Raza::where('especie_id', $gato->id)->where('nombre', 'Carey')->firstOrFail();
-    $refugio = Refugio::factory()->create();
-    $user = $refugio->user;
-    $publicacion = Publicacion::factory()->create([
-        'refugio_id' => $refugio->id,
-        'especie_id' => $gato->id,
-        'raza_id' => $carey->id,
-        'sexo' => 'macho',
-        'tamano' => 'mediano',
-        'edad_meses' => 3,
-    ]);
+    // Arrange: Creamos el refugio y su publicación
+    $user = User::factory()->create(['role' => 'refugio']);
+    $refugio = Refugio::factory()->create(['user_id' => $user->id]);
+    $publicacion = Publicacion::factory()->create(['refugio_id' => $refugio->id]);
 
     // Act: Intentamos editar
     $response = $this->actingAs($user)->patch(route('refugio.publicaciones.update', $publicacion), [
-        'especie_id' => $gato->id,
-        'raza_id' => $carey->id,
-        'sexo' => 'hembra',
-        'tamano' => 'grande',
-        'edad_unidad' => 'anios',
-        'edad_valor' => 2,
-        'foto' => UploadedFile::fake()->image('nueva_foto.jpg', 640, 480),
+        'especie' => 'Gato Persa',
+        'sexo' => 'Hembra',
+        'edad_aproximada' => '3 años',
+        'foto' => UploadedFile::fake()->image('nueva_foto.jpg'),
     ]);
 
     // Assert: Verificamos los cambios
     $response->assertRedirect(route('refugio.dashboard'));
     $this->assertDatabaseHas('publicaciones', [
         'id' => $publicacion->id,
-        'especie_id' => $gato->id,
-        'raza_id' => $carey->id,
-        'sexo' => 'hembra',
-        'tamano' => 'grande',
-        'edad_meses' => 24,
+        'especie' => 'Gato Persa',
+        'sexo' => 'Hembra',
     ]);
 });

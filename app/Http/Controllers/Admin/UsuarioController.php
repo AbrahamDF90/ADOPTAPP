@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Adoptante;
 use App\Models\Refugio;
-use App\Services\ReactivarAdoptanteService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 /**
@@ -37,44 +35,6 @@ class UsuarioController extends Controller
             ->paginate(15);
 
         return view('admin.usuarios.adoptantes', compact('adoptantes'));
-    }
-
-    /**
-     * HU-51: lista los adoptantes dados de baja con su historial de adopciones.
-     *
-     * Patrón: Active Record + Eager Loading con `onlyTrashed()` en el adoptante
-     * y `withTrashed()` en el usuario y en la publicación de cada adopción.
-     *
-     * @return View
-     */
-    public function adoptantesBaja()
-    {
-        $adoptantes = Adoptante::onlyTrashed()
-            ->with([
-                'user' => fn ($query) => $query->withTrashed(),
-                'adopciones' => fn ($query) => $query->with([
-                    'publicacion' => fn ($publicacion) => $publicacion->withTrashed(),
-                ]),
-            ])
-            ->latest('deleted_at')
-            ->paginate(15);
-
-        return view('admin.usuarios.adoptantes-baja', compact('adoptantes'));
-    }
-
-    /**
-     * HU-51: reactiva una cuenta de adoptante dada de baja.
-     *
-     * La restauración de usuario y perfil vive en `ReactivarAdoptanteService`;
-     * las solicitudes canceladas y las adopciones se conservan.
-     */
-    public function reactivar(int $id, ReactivarAdoptanteService $reactivador): RedirectResponse
-    {
-        $adoptante = Adoptante::onlyTrashed()->findOrFail($id);
-
-        $reactivador->reactivar($adoptante);
-
-        return back()->with('success', 'Adoptante reactivado. Su historial se conserva.');
     }
 
     /**

@@ -35,7 +35,7 @@
                 <hr>
 
                 <h3 class="text-lg font-semibold text-emerald-600">Solicitud</h3>
-                <p><strong>Mascota:</strong> {{ $solicitud->publicacion->especieNombre() }} ({{ $solicitud->publicacion->sexoLegible() }})</p>
+                <p><strong>Mascota:</strong> {{ $solicitud->publicacion->especie }} ({{ $solicitud->publicacion->sexo }})</p>
                 <p><strong>Estado:</strong> {{ ucfirst(str_replace('_', ' ', $solicitud->estado)) }}</p>
 
                 {{-- HU-20: Acción para aceptar la solicitud --}}

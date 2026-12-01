@@ -32,7 +32,6 @@ class DashboardController extends Controller
 
         return view('refugio.dashboard', [
             'metricas' => $this->estadisticas->paraRefugio($refugio),
-            'publicaciones' => $refugio->publicaciones()->with(['especie', 'raza'])->latest()->get(),
         ]);
     }
 }
