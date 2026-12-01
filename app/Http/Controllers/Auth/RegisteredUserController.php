@@ -71,7 +71,6 @@ class RegisteredUserController extends Controller
             Auth::login($user);
         });
 
-        // HU-43: el registro inicia sesión pero exige verificar el email.
-        return redirect(route('verification.notice', absolute: false));
+        return redirect(route('dashboard', absolute: false));
     }
 }
