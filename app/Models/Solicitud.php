@@ -14,6 +14,13 @@ class Solicitud extends Model
 
     protected $fillable = ['publicacion_id', 'adoptante_id', 'estado', 'fecha_entrevista', 'motivo_cierre'];
 
+    protected function casts(): array
+    {
+        return [
+            'fecha_entrevista' => 'datetime',
+        ];
+    }
+
     public function publicacion()
     {
         return $this->belongsTo(Publicacion::class);

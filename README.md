@@ -89,6 +89,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 *   Validación de pertenencia y estados (`pendiente` o `en_entrevista`).
 *   **Transaction Script + Lock:** la transacción bloquea la solicitud y la publicación (`lockForUpdate`), revalida dentro y verifica que no exista otra adopción activa. Es idempotente: dos clics no crean dos adopciones (HU-40).
 *   **HU-44:** el refugio puede rechazar una solicitud con motivo; queda `rechazada`, libera cupo (recalcula `activa`/`completa`) y notifica al adoptante.
+*   **HU-45:** el refugio agenda o reprograma la entrevista (`en_entrevista` + `fecha_entrevista`), valida que no sea pasada y notifica al adoptante; agendar no cambia el cupo.
 
 **HU-21: Revertir Adopción**
 *   Validación de existencia de adopción `activa`.
@@ -352,3 +353,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `routes/web.php`, `resources/views/refugio/solicitudes/show.blade.php`, `resources/views/refugio/solicitudes/index.blade.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/RechazarSolicitudTest.php`.
 - **Deuda:** el motivo no se muestra en el listado del refugio (sí en la ficha y en el panel del adoptante). Rechazar no reabre solicitudes cerradas; la re-solicitud sigue en HU-46.
 - **Probar:** rechazar una solicitud con motivo y ver el estado/motivo en la ficha y en el panel del adoptante; con una publicación `completa` verificar que vuelve a `activa`; sin motivo debe fallar. Correr `php artisan test --filter=RechazarSolicitudTest`.
+
+### HU-45 — Agendar entrevista (`en_entrevista` + fecha)
+- **Qué:** el refugio dueño pasa una solicitud `pendiente` a `en_entrevista` con fecha y hora, o reprograma una que ya está en entrevista. La fecha es obligatoria, no puede ser pasada, se guarda en `solicitudes.fecha_entrevista` y el adoptante la ve en su panel y recibe una notificación `en_entrevista`. Agendar no cambia el estado de la publicación ni el cupo.
+- **Patrón:** MVC + validación de fechas (`date`, `after_or_equal:today`) + Transaction Script + Notification; `fecha_entrevista` casteada a `datetime`.
+- **Archivos:** `app/Models/Solicitud.php`, `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `routes/web.php`, `resources/views/refugio/solicitudes/show.blade.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/EntrevistaSolicitudTest.php`.
+- **Deuda:** no hay recordatorio automático antes de la entrevista; la reprogramación notifica de nuevo (decisión: sí, con el nuevo horario). La zona horaria depende de `APP_TIMEZONE`.
+- **Probar:** agendar una solicitud pendiente con fecha futura y ver el estado/fecha; reprogramar; con fecha pasada debe fallar; una solicitud aceptada no se agenda. Correr `php artisan test --filter=EntrevistaSolicitudTest`.

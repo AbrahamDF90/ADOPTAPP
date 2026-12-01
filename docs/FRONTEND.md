@@ -54,3 +54,9 @@
 *   **Ficha de la solicitud:** en estados `pendiente`/`en_entrevista` aparece “Rechazar solicitud” con un campo de motivo obligatorio (`<details>`); el error de validación se muestra al lado.
 *   **Listado:** el filtro incluye `rechazada` y el badge se ve en rojo.
 *   **Panel del adoptante:** la tarjeta muestra el `motivo_cierre` del rechazo.
+
+## 10. Entrevistas (HU-45)
+
+*   **Ficha de la solicitud:** en `pendiente`/`en_entrevista` hay “Agendar / reprogramar entrevista” con `datetime-local` y la fecha actual si existe.
+*   **Panel del adoptante:** cuando hay `fecha_entrevista`, la tarjeta muestra “Entrevista: dd/mm/aaaa hh:mm”.
+*   **Validación:** el error de fecha se muestra al lado del campo y no cambia nada.

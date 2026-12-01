@@ -316,4 +316,62 @@ class SolicitudRefugioController extends Controller
             ->route('refugio.solicitudes.index')
             ->with('success', 'Solicitud rechazada. El adoptante recibió el motivo.');
     }
+
+    /**
+     * HU-45: agenda o reprograma la entrevista de una solicitud.
+     *
+     * Patrón: MVC + validación de fechas + Transaction Script + Notification.
+     * Agendar no cambia el cupo: la solicitud sigue contando como activa.
+     */
+    public function agendarEntrevista(Request $request, Solicitud $solicitud)
+    {
+        $refugio = Auth::user()->refugio;
+
+        abort_unless(
+            $refugio && $solicitud->publicacion->refugio_id === $refugio->id,
+            403,
+            'No tienes permiso para agendar esta entrevista.'
+        );
+
+        $request->validate([
+            'fecha_entrevista' => ['required', 'date', 'after_or_equal:today'],
+        ]);
+
+        $resultado = DB::transaction(function () use ($solicitud, $refugio, $request) {
+            $solicitud = Solicitud::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
+            $publicacion = $solicitud->publicacion()->lockForUpdate()->firstOrFail();
+
+            abort_if($publicacion->refugio_id !== $refugio->id, 403, 'No tienes permiso para agendar esta entrevista.');
+
+            if (! in_array($solicitud->estado, ['pendiente', 'en_entrevista'], true)) {
+                return 'estado_invalido';
+            }
+
+            $solicitud->update([
+                'estado' => 'en_entrevista',
+                'fecha_entrevista' => $request->fecha_entrevista,
+            ]);
+
+            return $solicitud;
+        });
+
+        if ($resultado === 'estado_invalido') {
+            abort(422, 'La solicitud no está en un estado válido para agendar la entrevista.');
+        }
+
+        // El update ocurrió sobre la instancia bloqueada: usamos esa para la
+        // notificación, así `fecha_entrevista` no queda con el valor viejo.
+        $solicitud = $resultado;
+        $solicitud->loadMissing('adoptante.user');
+        $solicitud->adoptante?->user?->notify(new SolicitudStatusNotification(
+            'en_entrevista',
+            'Tu entrevista fue agendada para el '.$solicitud->fecha_entrevista->format('d/m/Y H:i').'.',
+            $solicitud->id,
+            $solicitud->publicacion_id,
+        ));
+
+        return redirect()
+            ->route('refugio.solicitudes.show', $solicitud)
+            ->with('success', 'Entrevista agendada correctamente.');
+    }
 }

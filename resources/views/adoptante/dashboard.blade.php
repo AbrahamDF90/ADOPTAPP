@@ -33,6 +33,9 @@
                                     <h4 class="font-bold text-gray-800">{{ $solicitud->publicacion?->especieNombre() ?? 'Publicación dada de baja' }}</h4>
                                     {{-- Formateo de fecha con Carbon --}}
                                     <p class="text-sm text-gray-500">Solicitado el: {{ $solicitud->created_at->format('d/m/Y') }}</p>
+                                    @if($solicitud->fecha_entrevista)
+                                        <p class="text-xs text-sky-700">Entrevista: {{ $solicitud->fecha_entrevista->format('d/m/Y H:i') }}</p>
+                                    @endif
                                     @if($solicitud->motivo_cierre)
                                         <p class="text-xs text-gray-500">Motivo: {{ $solicitud->motivo_cierre }}</p>
                                     @endif

@@ -219,3 +219,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `SolicitudRefugioController@rechazar` valida pertenencia y motivo, bloquea solicitud/publicación y revalida el estado dentro de la transacción.
 * La solicitud pasa a `rechazada` con `motivo_cierre`; se recalcula la publicación (`activa`/`completa`) y se notifica al adoptante con `SolicitudStatusNotification` (`rechazada`) después del commit.
 * El estado `rechazada` se agregó al filtro del listado y al historial del adoptante; la solicitud no se borra.
+
+### Entrevistas (HU-45)
+
+* `SolicitudRefugioController@agendarEntrevista` valida pertenencia y `fecha_entrevista` (`date`, `after_or_equal:today`), bloquea la solicitud/publicación y solo permite `pendiente`/`en_entrevista`.
+* La solicitud pasa a `en_entrevista` con la fecha; el adoptante la ve en su panel y recibe `SolicitudStatusNotification` (`en_entrevista`). Agendar no altera la publicación ni el cupo.
+* Reprogramar reutiliza la misma acción y notifica con el nuevo horario.
