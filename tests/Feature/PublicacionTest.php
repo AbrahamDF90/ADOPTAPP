@@ -49,7 +49,6 @@ it('crea una publicación con tipo, raza y edad en meses', function () {
     $response->assertRedirect(route('refugio.dashboard'));
     $this->assertDatabaseHas('publicaciones', [
         'refugio_id' => $refugio->id,
-        'especie_id' => $gato->id,
         'raza_id' => $carey->id,
         'sexo' => 'macho',
         'tamano' => 'mediano',
@@ -159,7 +158,6 @@ it('la publicación existente conserva la raza aunque esté desactivada', functi
 
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
-        'especie_id' => $gato->id,
         'raza_id' => $carey->id,
     ]);
 
@@ -174,7 +172,6 @@ it('el refugio puede abrir el formulario de edición de su publicación', functi
     $carey = Raza::where('especie_id', $gato->id)->where('nombre', 'Carey')->firstOrFail();
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
-        'especie_id' => $gato->id,
         'raza_id' => $carey->id,
         'sexo' => 'hembra',
         'edad_meses' => 24,
@@ -319,7 +316,6 @@ it('al cambiar la foto elimina la anterior del disco', function () {
 
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
-        'especie_id' => $gato->id,
         'raza_id' => $carey->id,
         'tamano' => 'mediano',
         'foto' => 'publicaciones/vieja.jpg',

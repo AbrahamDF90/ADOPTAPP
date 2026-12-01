@@ -20,7 +20,6 @@ test('un refugio puede editar su propia publicacion', function () {
     $user = $refugio->user;
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
-        'especie_id' => $gato->id,
         'raza_id' => $carey->id,
         'sexo' => 'macho',
         'tamano' => 'mediano',
@@ -42,7 +41,6 @@ test('un refugio puede editar su propia publicacion', function () {
     $response->assertRedirect(route('refugio.dashboard'));
     $this->assertDatabaseHas('publicaciones', [
         'id' => $publicacion->id,
-        'especie_id' => $gato->id,
         'raza_id' => $carey->id,
         'sexo' => 'hembra',
         'tamano' => 'grande',

@@ -87,7 +87,6 @@ it('un admin no puede cambiar de especie una raza que está en uso', function ()
 
     Publicacion::factory()->create([
         'refugio_id' => Refugio::factory(),
-        'especie_id' => $gato->id,
         'raza_id' => $carey->id,
     ]);
 
