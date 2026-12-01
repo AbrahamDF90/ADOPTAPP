@@ -35,7 +35,6 @@ class Publicacion extends Model
     protected $fillable = [
         'refugio_id',
         'foto',
-        'especie_id',
         'raza_id',
         'sexo',
         'tamano',
@@ -56,9 +55,12 @@ class Publicacion extends Model
         return $this->belongsTo(Refugio::class);
     }
 
-    public function especie()
+    /**
+     * 4FN: la especie se deriva de la raza; no se guarda `especie_id`.
+     */
+    public function getEspecieAttribute(): ?Especie
     {
-        return $this->belongsTo(Especie::class);
+        return $this->raza?->especie;
     }
 
     public function raza()
