@@ -1,53 +1,181 @@
-# Arquitectura y Patrones de ADOPTAPP
+# Arquitectura — ADOPTAPP
 
-## 1. Stack y Estructura
-* **Framework:** Laravel 13 (PHP 8.4).
-* **Frontend:** Blade + Tailwind CSS (Modo oscuro/claro).
-* **Base de Datos:** MariaDB.
-* **Autenticación:** Laravel Breeze.
-* **Roles:** Admin (creado por seeder), Refugio (creado por admin), Adoptante (registro libre).
+> **Dos páginas.** Qué es el sistema, cómo se organiza, qué decisiones están tomadas y qué deuda existe.
+> Las reglas de código no se repiten acá: están en `REGLAS_CODIGO.md`.
 
-## 2. Patrones de Diseño Obligatorios
-Todo código nuevo debe alinearse a estos patrones:
-* **MVC:** La lógica siempre va en el Controlador, los datos en el Modelo y la vista en Blade. NUNCA escribir consultas SQL crudas en las vistas.
-* **Active Record:** Usar Eloquent (ej: `User::create()`, `Publicacion::where(...)`). No usar `DB::select()` a menos que sea estrictamente necesario.
-* **Transaction Script:** Si una acción afecta a más de una tabla, usar `DB::transaction()`. Ejemplo: crear un usuario y su perfil a la vez.
-* **Middleware:** Las rutas deben protegerse por roles usando `role:admin`, `role:refugio`, `role:adoptante`.
-* **Service Layer:** La lógica reutilizable vive en `app/Services/` (hoy `EstadisticaService`, `CatalogoBackfill`, `FotoPublicacionService`, `BajaAdoptanteService`, `ReactivarAdoptanteService` y `BajaPublicacionService`). Si un controlador supera las 50 líneas, extraer la lógica a un servicio.
+## 1. Qué es
 
-## 3. Principios SOLID aplicados
-* **SRP (Responsabilidad Única):** Cada clase debe hacer una sola cosa. Si el controlador hace validación + envío de correo + guardado, separar en `FormRequests` y `Notifications`.
-* **OCP (Abierto/Cerrado):** Para agregar un nuevo estado (ej: una mascota "en tratamiento"), usar Enums y no modificar la estructura de la base de datos de forma destructiva.
+ADOPTAPP es un **monolito MVC** en Laravel 13, renderizado en el servidor con Blade. Un solo despliegue atiende a los cuatro roles: visitante, adoptante, refugio y administrador. No hay API pública ni aplicación móvil.
 
-## 4. Reglas de Escalabilidad y Seguridad
-* **Validación:** SIEMPRE usar `$request->validate()` o FormRequests antes de tocar la base de datos.
-* **CSRF:** Incluir `@csrf` en todos los formularios.
-* **Archivos:** Las fotos van a `storage/app/public/`, NUNCA a la base de datos.
-* **Responsive:** Usar clases de Tailwind `md:`, `lg:`, `flex`, `grid` para que se vea bien en celulares.
+| Capa | Tecnología |
+|---|---|
+| Backend | PHP 8.4 + Laravel 13 |
+| Frontend | Blade + Tailwind CSS + Vite (Alpine solo para interacción) |
+| Base de datos | MariaDB (SQLite en memoria solo para tests) |
+| Autenticación | Sesión + Laravel Breeze; roles con `RoleMiddleware` |
+| Correo | Brevo (SMTP) para verificación y reseteo |
+| Pruebas | Pest + PHPUnit |
+| CI | GitHub Actions (PHP 8.5, Node 22, `npm ci`, `composer audit`) |
+| Producción | Debian 13, Nginx, PHP-FPM, MariaDB, HTTPS con Certbot, NO-IP |
 
-## 5. Catálogos de especie y raza (HU-50)
+## 2. Flujo de una petición
 
-* **Modelo:** `especies` (1) → `razas` (N). `publicaciones` referencia `especie_id` y `raza_id`; la FK compuesta `(raza_id, especie_id) → razas(id, especie_id)` impide mezclar una raza con otra especie. En SQLite (tests) esa FK no se puede agregar a una tabla existente y la regla queda en `PublicacionRequest`.
+```
+Navegador
+   │
+   ▼
+Nginx ──► public/index.php ──► Router
+                                  │
+                                  ▼
+                        Middleware (auth, role)
+                                  │
+                                  ▼
+                             Controlador
+                            /            \
+                    Servicio (opcional)   Vista Blade
+                           │                   │
+                           ▼                   ▼
+                     Modelo Eloquent        HTML
+                           │
+                           ▼
+                        MariaDB
+```
+
+**Ejemplo real — aceptar una solicitud:**
+
+1. `PATCH /refugio/solicitudes/{solicitud}/aceptar` (grupo `auth` + `role:refugio`).
+2. `SolicitudRefugioController@aceptar` verifica que la solicitud sea del refugio (403 si no).
+3. Abre `DB::transaction`, actualiza solicitud, publicación y adopción, y cierra las demás solicitudes.
+4. Redirige al listado con un mensaje `success`.
+
+Las notificaciones in-app se guardan en la tabla `notifications` dentro del mismo request (no hay cola).
+
+## 3. Capas y responsabilidades
+
+| Capa | Hace | No hace |
+|---|---|---|
+| `routes/` | Define URLs, nombres y grupos por rol | Lógica ni consultas |
+| `Middleware` | Autentica y autoriza por rol | Reglas de negocio |
+| `FormRequest` / `validate()` | Valida y normaliza entrada | Acceso a datos |
+| Controlador | Orquesta, autoriza pertenencia, redirige | Consultas complejas ni cálculo de métricas |
+| Servicio (`app/Services`) | Lógica reutilizable o multi-tabla | Recibir `Request` |
+| Modelo (`app/Models`) | Relaciones, casts, scopes | HTTP, sesión o vistas |
+| Vista (`resources/views`) | Presenta datos ya preparados | Consultas Eloquent |
+| Notificación (`app/Notifications`) | Formatea el aviso y define el canal | Decidir cuándo se envía |
+
+**Regla de tamaño:** controlador ≤ 50 líneas. Si se pasa, se extrae un servicio (ver `REGLAS_CODIGO.md`).
+
+## 4. Estructura de carpetas
+
+```
+app/
+  Http/Controllers/{Admin,Adoptante,Refugio,Auth}/
+  Http/Middleware/RoleMiddleware.php
+  Http/Requests/
+  Models/            (9 modelos: incluye Especie y Raza)
+  Services/          (EstadisticaService, CatalogoBackfill, FotoPublicacionService, BajaAdoptanteService, ReactivarAdoptanteService, BajaPublicacionService)
+  Notifications/     (2 notificaciones)
+resources/views/
+  {admin,adoptante,refugio,auth,layouts,components}/
+tests/
+  Feature/           (reglas de negocio, HTTP + base)
+  Unit/              (lógica pura)
+docs/                (arquitectura, base, frontend, reglas, backlog)
+```
+
+## 5. Decisiones tomadas (y alternativas descartadas)
+
+| Decisión | Por qué | Alternativa descartada |
+|---|---|---|
+| Monolito MVC | Equipo de 3, alcance acotado, un solo despliegue | Microservicios / API + SPA |
+| Blade + Tailwind + Vite | Menos piezas, render en servidor, fácil de desplegar | SPA con Vue/React |
+| MariaDB | Relacional, claves foráneas, transacciones | SQLite en producción |
+| Eloquent (Active Record) | Menos indirección para un CRUD de este tamaño | Repository Pattern |
+| Sesión + middleware | Web tradicional con roles | Tokens/API |
+| Notificaciones in-app (tabla `notifications`) | Requisito del proyecto y simple de auditar | Email o push masivo |
+| SoftDeletes en tablas con historial | Conservar solicitudes y adopciones | Borrado físico |
+| GitFlow + PR + CI | Trazabilidad y revisión entre pares | Push directo a `main` |
+
+## 6. Entornos y despliegue
+
+| Entorno | Base de datos | Correo | Uso |
+|---|---|---|---|
+| Local | MariaDB (`adoptapp_db`) | `log` | Desarrollo |
+| Testing | SQLite `:memory:` | `array` | `php artisan test` |
+| Producción | MariaDB | Brevo (SMTP) | `https://adoptapp.sytes.net` |
+
+**Flujo de despliegue:** push/PR → GitHub Actions (PHP 8.5, Node 22, SQLite, Vite, Pest) → merge a `develop` → deploy manual por SSH a la VM Debian (pull, `migrate --force`, `npm run build`, recarga de PHP-FPM/Nginx) → merge a `main` al cerrar la entrega.
+
+**Infraestructura:** VM en Proxmox, Nginx delante de PHP-FPM, MariaDB local, certificado de Let's Encrypt y NO-IP para el dominio. Los backups diarios figuran en el plan de trabajo; hay que verificarlos en la VM.
+
+## 7. Datos (resumen)
+
+Nueve tablas: `users`, `adoptantes`, `refugios`, `publicaciones`, `solicitudes`, `adopciones`, `notifications`, `especies` y `razas` (más las de framework: `sessions`, `cache`, `jobs`).
+
+- `publicaciones` referencia `especie_id` y `raza_id`; la FK compuesta `(raza_id, especie_id) → razas(id, especie_id)` impide mezclar una raza con otra especie.
+
+- Publicación: `activa`, `completa`, `adoptada`, `baja`.
+- Solicitud: `pendiente`, `en_entrevista`, `aceptada`, `cerrada`, `cancelada`.
+- Adopción: `activa`, `cancelada`; estado de mascota: `adoptada`, `fallecida`, `robada`, `perdida`.
+
+El detalle de columnas y relaciones está en `BASE_DE_DATOS.md`.
+
+## 8. Deuda estructural actual
+
+| Deuda | Efecto | HU |
+|---|---|---|
+| 5 controladores de dominio superan las 50 líneas (8 contando Breeze) | Lógica difícil de testear y reutilizar | HU-48 |
+| No hay Policies | La autorización por pertenencia se repite en cada método | Futuro |
+| Notificación al adoptante sin cablear | El aviso nunca llega | HU-41 |
+| Sin bandeja de notificaciones para el refugio | Los avisos se acumulan sin leerse | HU-42 |
+| Verificación de email no exigida | Cualquiera opera sin verificar | HU-43 |
+| Baja de adoptante con borrado físico | Resuelto: SoftDeletes + `BajaAdoptanteService` (HU-34/51) | HU-34 |
+| Vista de admin de publicaciones ausente | Resuelto: panel admin con baja/restauración (HU-35) | HU-35 |
+| Estados como strings sin enum | Riesgo de errores de tipeo | Refactor futuro |
+| Seeder de admin con contraseña fija (`admin1234`) | Riesgo de seguridad en producción | Cambiar antes del deploy |
+| `.env.example` con SQLite y el proyecto con MariaDB | Fricción en el onboarding; CI/seguridad resueltos en HU-49 | HU-49 |
+| Solicitudes cerradas no se reabren; no hay re-solicitud | El adoptante no puede volver a pedir tras un cierre | HU-46 |
+| Cupo de 3 sin bloqueo de concurrencia | Dos requests simultáneos podrían superar el cupo | HU-39/40 |
+
+## 9. Fuera de alcance
+
+No incluye: API pública, aplicación móvil, pagos, chat interno, multi-idioma, modo oscuro ni microservicios. Si alguna se incorpora, se documenta como decisión nueva y se actualiza esta página.
+
+## 10. Cómo agregar un módulo
+
+1. Ruta en `routes/web.php` dentro del grupo del rol.
+2. Método en el controlador del rol (≤ 50 líneas).
+3. Vista en `resources/views/<rol>/<recurso>/`.
+4. Test de la regla en `tests/Feature/`.
+5. Entrada en el README y estado en BACKLOG/Jira.
+
+El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
+
+## 11. Anexo: módulos y servicios recientes (HU-50/51/37/38)
+
+### Catálogos de especie y raza (HU-50)
+
+* **Modelo:** `especies` (1) → `razas` (N). `publicaciones` referencia `especie_id` y `raza_id`; la FK compuesta impide mezclar una raza con otra especie. En SQLite (tests) esa FK no se puede agregar a una tabla existente y la regla queda en `PublicacionRequest`.
 * **Administración:** solo el admin; `Admin\EspecieController` y `Admin\RazaController` permiten crear, editar y activar/desactivar. No se borra lo que está en uso.
 * **Presentación:** selects dependientes con Alpine, sin endpoint extra; la lista de razas se filtra por la especie elegida.
-* **Datos viejos:** `CatalogoBackfill` (Service Layer) traduce `Gaturro` → Gato/Mezcla, normaliza el sexo y convierte la edad a meses en la migración.
-* **Decisión:** se prefirió catálogo en tablas antes que enum o texto libre para que el admin agregue razas sin un deploy y para no repetir el dato. Con una raza por publicación el modelo queda en 3NF/BCNF; 4NF solo aplicaría si se aceptaran varias razas o fotos.
+* **Datos viejos:** `CatalogoBackfill` traduce `Gaturro` → Gato/Mezcla, normaliza el sexo y convierte la edad a meses en la migración.
 
-## 6. Baja y reactivación de cuentas (HU-34 / HU-51)
+### Baja y reactivación de cuentas (HU-34/51)
 
-* **Baja:** `BajaAdoptanteService` centraliza la baja de una cuenta. Si el usuario tiene perfil de adoptante, cancela las solicitudes `pendiente`/`en_entrevista`, hace soft delete del perfil y del usuario en una transacción, y después el controlador cierra la sesión. Lo usan tanto `Adoptante\PerfilController` como el `ProfileController` de Breeze.
-* **Reactivación:** `ReactivarAdoptanteService` restaura `users.deleted_at` y `adoptantes.deleted_at` en una transacción. No toca solicitudes ni adopciones: las canceladas y las adopciones quedan como historial.
-* **Accesos:** autoservicio en `/reactivar-cuenta` (email + contraseña, solo adoptantes) y admin en `/admin/adoptantes/baja`, con `onlyTrashed()` y las adopciones de cada ficha.
-* **Seguridad:** el mensaje de error es genérico para no filtrar si el email existe; el POST tiene `throttle:6,1`.
+* **Baja:** `BajaAdoptanteService` cancela solicitudes `pendiente`/`en_entrevista`, hace soft delete del perfil y del usuario en una transacción, y el controlador cierra la sesión. Lo usan `Adoptante\PerfilController` y el `ProfileController` de Breeze.
+* **Reactivación:** `ReactivarAdoptanteService` restaura `users.deleted_at` y `adoptantes.deleted_at`; no toca solicitudes ni adopciones.
+* **Accesos:** autoservicio en `/reactivar-cuenta` y admin en `/admin/adoptantes/baja`, con `onlyTrashed()`.
+* **Seguridad:** error genérico para no filtrar el email; `throttle:6,1` en el POST.
 
-## 7. Baja de publicación (HU-37)
+### Baja de publicación (HU-37)
 
 * `BajaPublicacionService` cierra las solicitudes `pendiente`/`en_entrevista` con el motivo de la baja, marca la publicación `baja` y aplica soft delete en una sola transacción.
 * Lo usan el refugio (motivo elegido) y el admin (`Baja administrativa`). Las solicitudes ya resueltas no se modifican.
 * El panel del adoptante carga la publicación con `withTrashed()` y muestra «Publicación dada de baja»/«Sin foto» si ya no está visible.
 
-## 8. Revertir adopción (HU-38)
+### Revertir adopción (HU-38)
 
 * `SolicitudRefugioController@revertir` cancela la adopción, devuelve la solicitud a `pendiente` y recalcula la publicación.
-* El estado es derivado: `activa` si hay menos de 3 solicitudes `pendiente`/`en_entrevista`; `completa` si hay 3. Se bloquea la publicación con `lockForUpdate` para preparar HU-40.
+* El estado es derivado: `activa` si hay menos de 3 solicitudes activas; `completa` si hay 3. Se bloquea la publicación con `lockForUpdate` para preparar HU-40.
 * Las solicitudes `cerrada` al aceptar no se reabren. Si otra adopción activa sigue vigente, el estado de la publicación no se toca.
+
