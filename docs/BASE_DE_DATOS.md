@@ -27,20 +27,19 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 ## 5. Tabla `razas` (Catálogo, HU-50)
 * `id`, `especie_id` (FK `especies`, `restrictOnDelete`), `nombre`, `activo`, `created_at`, `updated_at`.
 * `UNIQUE (especie_id, nombre)`: «Carey» puede existir en Gato y en otra especie, pero no dos veces en Gato.
-* `UNIQUE (id, especie_id)`: habilita la FK compuesta desde `publicaciones`.
+* `UNIQUE (id, especie_id)`: quedó sin uso tras la 4FN (ya no hay FK compuesta); se puede eliminar en una limpieza futura.
 * Una raza inactiva no se ofrece en el formulario, pero las publicaciones existentes la conservan.
 
 ## 6. Tabla `publicaciones` (Mascotas)
 * `id`, `refugio_id` (FK `refugios`, cascade), `foto` (una sola imagen; JPG/PNG/WebP, hasta 10 MB, mínimo 400×300; se redimensiona a 1600 px WebP y se reemplaza al editar).
-* `especie_id` (FK `especies`, `restrictOnDelete`), `raza_id` (FK `razas`).
-* **FK compuesta** `(raza_id, especie_id)` → `razas (id, especie_id)`: garantiza a nivel base que la raza pertenece a la especie.
+* `raza_id` (FK `razas`). No hay `especie_id`: la especie se deriva de la raza (`raza → especie`), por 4FN (la raza determina la especie).
 * `sexo`: `macho`, `hembra` o `desconocido` (validado con `Rule::in`).
 * `tamano`: `pequeno`, `mediano` o `grande` (validado; nullable solo en publicaciones viejas).
 * `edad_meses` (`smallint unsigned`): la UI pide **valor + unidad** (meses 1–11 o años 1–10) y el backend guarda el total en meses. `NULL` = edad no informada.
 * `estado`: `activa`, `completa`, `adoptada`, `baja`. Al revertir una adopción se recalcula `activa`/`completa` desde las solicitudes activas (HU-38).
 * `motivo_baja` (texto), `created_at`, `updated_at`, `deleted_at`.
 
-**Índices:** `(especie_id, estado)`, `raza_id`, `deleted_at` (por el soft delete). La FK compuesta usa el índice de `raza_id`/`(raza_id, especie_id)`.
+**Índices:** `raza_id`, `deleted_at` (por el soft delete).
 
 ## 7. Tabla `solicitudes` (Flujo de Adopción)
 * `id`, `publicacion_id` (FK, cascade), `adoptante_id` (FK, cascade).
@@ -71,4 +70,4 @@ La migración `2026_11_30_010002` crea los catálogos y hace el backfill; `01000
 * Especies desconocidas → **Otro** + **Mezcla**.
 * Las columnas `especie` y `edad_aproximada` se eliminan. `sexo` se mantiene normalizado.
 
-En SQLite (tests) no se pueden agregar FKs a una tabla existente; la migración las omite y la validación de pertenencia raza → especie queda en `PublicacionRequest`. En MariaDB se crean la FK de `especie_id` y la FK compuesta.
+La validación de pertenencia raza → especie queda en `PublicacionRequest`. La migración `2026_12_01_010000` (4FN) elimina `publicaciones.especie_id` y la FK compuesta: en MariaDB se quitan la FK y el índice, y en SQLite se reconstruye la tabla sin la columna (SQLite no permite quitar una columna que participa de una FK compuesta).

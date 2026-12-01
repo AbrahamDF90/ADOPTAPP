@@ -112,7 +112,7 @@ docs/                (arquitectura, base, frontend, reglas, backlog)
 
 Nueve tablas: `users`, `adoptantes`, `refugios`, `publicaciones`, `solicitudes`, `adopciones`, `notifications`, `especies` y `razas` (más las de framework: `sessions`, `cache`, `jobs`).
 
-- `publicaciones` referencia `especie_id` y `raza_id`; la FK compuesta `(raza_id, especie_id) → razas(id, especie_id)` impide mezclar una raza con otra especie.
+- `publicaciones` referencia `raza_id`; la especie se deriva de la raza (`raza → especie`), por 4FN. La validación raza → especie queda en `PublicacionRequest`.
 
 - Publicación: `activa`, `completa`, `adoptada`, `baja`.
 - Solicitud: `pendiente`, `en_entrevista`, `aceptada`, `cerrada`, `cancelada`.
@@ -155,7 +155,7 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 
 ### Catálogos de especie y raza (HU-50)
 
-* **Modelo:** `especies` (1) → `razas` (N). `publicaciones` referencia `especie_id` y `raza_id`; la FK compuesta impide mezclar una raza con otra especie. En SQLite (tests) esa FK no se puede agregar a una tabla existente y la regla queda en `PublicacionRequest`.
+* **Modelo:** `especies` (1) → `razas` (N). `publicaciones` solo referencia `raza_id`; la especie se deriva vía `raza → especie` (4FN), sin `especie_id` redundante. La validación de pertenencia raza → especie queda en `PublicacionRequest`.
 * **Administración:** solo el admin; `Admin\EspecieController` y `Admin\RazaController` permiten crear, editar y activar/desactivar. No se borra lo que está en uso.
 * **Presentación:** selects dependientes con Alpine, sin endpoint extra; la lista de razas se filtra por la especie elegida.
 * **Datos viejos:** `CatalogoBackfill` traduce `Gaturro` → Gato/Mezcla, normaliza el sexo y convierte la edad a meses en la migración.
