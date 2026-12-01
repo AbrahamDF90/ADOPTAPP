@@ -125,6 +125,7 @@ Route::middleware(['auth', 'role:refugio', 'refugio.activo'])->prefix('refugio')
     Route::get('solicitudes/{solicitud}', [SolicitudRefugioController::class, 'show'])->name('solicitudes.show');
     Route::patch('solicitudes/{solicitud}/aceptar', [SolicitudRefugioController::class, 'aceptar'])->name('solicitudes.aceptar');
     Route::patch('solicitudes/{solicitud}/revertir', [SolicitudRefugioController::class, 'revertir'])->name('solicitudes.revertir');
+    Route::patch('solicitudes/{solicitud}/rechazar', [SolicitudRefugioController::class, 'rechazar'])->name('solicitudes.rechazar');
 
     // HU-22
     Route::patch('/adopciones/{adopcion}/estado', [AdopcionController::class, 'updateEstado'])->name('adopciones.estado');

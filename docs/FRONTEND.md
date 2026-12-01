@@ -48,3 +48,9 @@
 *   **Registro:** redirige a `/verify-email` (aviso de Breeze) con opción de reenviar el correo.
 *   **Solicitudes:** el botón de solicitar exige email verificado; si no, redirige al aviso y no crea nada.
 *   **Local:** el correo se ve en `storage/logs/laravel.log` o en Mailpit (`http://localhost:8025`).
+
+## 9. Rechazo de solicitudes (HU-44)
+
+*   **Ficha de la solicitud:** en estados `pendiente`/`en_entrevista` aparece “Rechazar solicitud” con un campo de motivo obligatorio (`<details>`); el error de validación se muestra al lado.
+*   **Listado:** el filtro incluye `rechazada` y el badge se ve en rojo.
+*   **Panel del adoptante:** la tarjeta muestra el `motivo_cierre` del rechazo.

@@ -10,7 +10,7 @@
             <form method="GET" action="{{ route('refugio.solicitudes.index') }}" class="mb-6 flex flex-col md:flex-row gap-2">
                 <select name="estado" class="border-gray-300 rounded-md shadow-sm w-full md:w-auto">
                     <option value="">Todos los estados</option>
-                    @foreach(['pendiente','en_entrevista','aceptada','cerrada','cancelada'] as $estado)
+                    @foreach(['pendiente','en_entrevista','aceptada','cerrada','cancelada','rechazada'] as $estado)
                         <option value="{{ $estado }}" @selected(request('estado') === $estado)>
                             {{ ucfirst(str_replace('_', ' ', $estado)) }}
                         </option>
@@ -46,6 +46,7 @@
                                             @elseif($solicitud->estado === 'aceptada') bg-emerald-100 text-emerald-800
                                             @elseif($solicitud->estado === 'cancelada') bg-red-100 text-red-800
                                             @elseif($solicitud->estado === 'en_entrevista') bg-sky-100 text-sky-800
+                                            @elseif($solicitud->estado === 'rechazada') bg-red-100 text-red-800
                                             @else bg-gray-100 text-gray-800 @endif">
                                             {{ ucfirst(str_replace('_', ' ', $solicitud->estado)) }}
                                         </span>

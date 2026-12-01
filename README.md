@@ -88,6 +88,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 **HU-20: Aceptar Solicitud de Adopción**
 *   Validación de pertenencia y estados (`pendiente` o `en_entrevista`).
 *   **Transaction Script + Lock:** la transacción bloquea la solicitud y la publicación (`lockForUpdate`), revalida dentro y verifica que no exista otra adopción activa. Es idempotente: dos clics no crean dos adopciones (HU-40).
+*   **HU-44:** el refugio puede rechazar una solicitud con motivo; queda `rechazada`, libera cupo (recalcula `activa`/`completa`) y notifica al adoptante.
 
 **HU-21: Revertir Adopción**
 *   Validación de existencia de adopción `activa`.
@@ -102,8 +103,9 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 *   Clases `NuevaSolicitudRecibida` y `SolicitudStatusNotification`.
 *   Canales `database` de Laravel implementados para persistencia en tabla `notifications`.
 *   Vistas responsivas con Tailwind CSS.
-*   **HU-41:** el refugio notifica al adoptante al aceptar o revertir con `SolicitudStatusNotification` (`aceptada`/`revertida`), después del commit y con `solicitud_id`/`publicacion_id` en `data`. El rechazo con motivo llega con HU-44.
+*   **HU-41:** el refugio notifica al adoptante al aceptar o revertir con `SolicitudStatusNotification` (`aceptada`/`revertida`), después del commit y con `solicitud_id`/`publicacion_id` en `data`. El rechazo con motivo se resolvió en HU-44.
 *   **HU-42:** el refugio tiene su propia bandeja en `/refugio/notificaciones` (10 por página) con contador de no leídas, marcar como leída y aislamiento por usuario.
+*   **HU-44:** el rechazo con motivo es real: estado `rechazada`, motivo en `motivo_cierre`, notificación `rechazada` al adoptante y liberación de cupo.
 
 ### Sprint 5: Panel Admin y Calidad
 
@@ -327,7 +329,7 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Qué:** al aceptar una solicitud o revertir una adopción, el adoptante recibe una notificación in-app real (`aceptada`/`revertida`) con el mensaje y los IDs para enlazar. Se envía después del commit; si el adoptante fue dado de baja, no se notifica y el flujo no se rompe. Aceptar dos veces no duplica el aviso.
 - **Patrón:** Notification + `afterCommit`; null-safe (`?->user`); integración en el controlador después de `DB::transaction`.
 - **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `app/Notifications/SolicitudStatusNotification.php`, `tests/Feature/AceptarSolicitudTest.php`, `tests/Feature/RevertirAdopcionTest.php`.
-- **Deuda:** el rechazo de solicitudes con motivo y su notificación llegan con HU-44; la bandeja del refugio se resolvió en HU-42. Las solicitudes cerradas automáticamente no notifican (decisión de negocio).
+- **Deuda:** el rechazo con motivo y la bandeja del refugio se resolvieron en HU-44/HU-42. Las solicitudes cerradas automáticamente no notifican (decisión de negocio).
 - **Probar:** aceptar una solicitud y ver la notificación en `/mi-perfil/notificaciones`; revertir y ver la de `revertida`. Correr `php artisan test --filter='AceptarSolicitudTest|RevertirAdopcionTest'`.
 
 ### HU-42 — Bandeja de notificaciones del refugio
@@ -343,3 +345,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Models/User.php`, `routes/web.php`, `app/Http/Controllers/Auth/RegisteredUserController.php`, `app/Http/Controllers/Admin/RefugioController.php`, `tests/Feature/Auth/RegistrationTest.php`, `tests/Feature/RegistroAdoptanteTest.php`, `tests/Feature/Admin/CrearRefugioTest.php`.
 - **Deuda:** los usuarios existentes con `email_verified_at` nulo conservan su acceso general; si quieren solicitar, deben verificar. No se fuerza la verificación en todas las rutas para no bloquear el perfil.
 - **Probar:** registrarse y ver el correo en `storage/logs/laravel.log` (o Mailpit), luego abrir `/verify-email`; intentar solicitar sin verificar (redirige) y después de verificar (crea). Correr `php artisan test --filter='RegistrationTest|RegistroAdoptanteTest|EmailVerificationTest|CrearRefugioTest'`.
+
+### HU-44 — Rechazo de solicitudes con motivo
+- **Qué:** el refugio dueño puede rechazar una solicitud `pendiente`/`en_entrevista` con un motivo obligatorio. Queda en `rechazada` con `motivo_cierre`, conserva el historial, libera cupo (recalcula la publicación a `activa`/`completa`) y el adoptante recibe una notificación `rechazada` con el motivo.
+- **Patrón:** Transaction Script + `lockForUpdate` + recálculo de estado + Notification `afterCommit`. La solicitud no se borra; no se puede aceptar después.
+- **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `routes/web.php`, `resources/views/refugio/solicitudes/show.blade.php`, `resources/views/refugio/solicitudes/index.blade.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/RechazarSolicitudTest.php`.
+- **Deuda:** el motivo no se muestra en el listado del refugio (sí en la ficha y en el panel del adoptante). Rechazar no reabre solicitudes cerradas; la re-solicitud sigue en HU-46.
+- **Probar:** rechazar una solicitud con motivo y ver el estado/motivo en la ficha y en el panel del adoptante; con una publicación `completa` verificar que vuelve a `activa`; sin motivo debe fallar. Correr `php artisan test --filter=RechazarSolicitudTest`.
