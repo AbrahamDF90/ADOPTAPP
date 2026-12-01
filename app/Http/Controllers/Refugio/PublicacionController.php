@@ -7,6 +7,7 @@ use App\Http\Requests\PublicacionRequest;
 use App\Models\Especie;
 use App\Models\Publicacion;
 use App\Models\Raza;
+use App\Services\BajaPublicacionService;
 use App\Services\FotoPublicacionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\View\View;
 
 class PublicacionController extends Controller
 {
-    public function __construct(private FotoPublicacionService $fotos) {}
+    public function __construct(private FotoPublicacionService $fotos, private BajaPublicacionService $bajas) {}
 
     /**
      * Muestra el formulario para subir una nueva mascota.
@@ -88,7 +89,9 @@ class PublicacionController extends Controller
     /**
      * Da de baja lógica (SoftDelete) una publicación del refugio.
      *
-     * Patrón: SoftDeletes. HU-37 cerrará las solicitudes activas.
+     * Patrón: SoftDeletes + Transaction Script. `BajaPublicacionService`
+     * cierra las solicitudes activas y da de baja la publicación en una
+     * sola transacción para no dejar solicitudes huérfanas.
      */
     public function destroy(Request $request, Publicacion $publicacion): RedirectResponse
     {
@@ -98,12 +101,11 @@ class PublicacionController extends Controller
             'motivo_baja' => ['required', 'string', 'max:255'],
         ]);
 
-        $publicacion->update([
-            'estado' => 'baja',
-            'motivo_baja' => $request->motivo_baja,
-        ]);
-
-        $publicacion->delete();
+        $this->bajas->darDeBaja(
+            $publicacion,
+            $request->motivo_baja,
+            'Publicación dada de baja por el refugio.',
+        );
 
         return redirect()->route('refugio.dashboard')->with('success', 'Publicación dada de baja correctamente.');
     }

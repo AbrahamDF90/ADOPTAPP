@@ -18,7 +18,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-10 ✅ (Editar/Bloquear Refugio):** Admin puede editar datos del refugio o bloquearlo (si se bloquea, sus publicaciones pasan a estado "baja").
 *   **HU-11 ✅ (Crear Publicación):** Refugio sube foto de mascota...create`*.
 *   **HU-12 ✅ (Editar Publicación):** Refugio edita foto o datos de su publicación.
-*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció).
+*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció). *Corregido por HU-37: cierra las solicitudes activas.*
 *   **HU-14 ✅ (Listado Público):** Visitantes ven publicaciones `activas`. Paginación de 12.
 *   **HU-15 ✅ (Detalle Público):** Visitante ve detalle. Botón "Solicitar adopción" (solo adoptantes logueados).
 
@@ -30,7 +30,7 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 4: Flujo de Adopción y Notificaciones
 *   **HU-19 ✅ (Gestionar Solicitudes Refugio):** Refugio ve las solicitudes de sus publicaciones. Ve ficha completa del adoptante.
 *   **HU-20 ✅ (Aceptar Solicitud):** Refugio acepta. Publicación pasa a `adoptada`. Otras 2 se cierran. Crea registro en tabla `adopciones`.
-*   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. Publicación vuelve a `completa`.
+*   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. La publicación se recalcula a `activa` (o `completa` si mantiene 3 activas). *Corregido por HU-38.*
 *   **HU-22 ✅ (Estado Post-Adopción):** Refugio marca estado de mascota (fallecida, robada, etc.).
 *   **HU-23 ✅ (Notificar Refugio):** Aviso in-app cuando hay nueva solicitud.
 *   **HU-24 ✅ (Notificar Adoptante):** Aviso in-app cuando aceptan o rechazan su solicitud.
@@ -54,3 +54,7 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 7: Correcciones post-auditoría
 *   **HU-50 ✅ (Catálogos de tipo y raza):** `especies` y `razas` administradas por el admin; la publicación usa `especie_id`/`raza_id` con validación de pertenencia, la raza es obligatoria, la edad se guarda en meses (la UI acepta 1–11 meses o 1–10 años), el tamaño es Pequeño/Mediano/Grande y la foto es única, validada y optimizada a 1600 px WebP. Backfill de `Gaturro` → Gato/Mezcla y eliminación de `especie`/`edad_aproximada`.
 *   **HU-35 ✅ (Panel admin de publicaciones):** `/admin/publicaciones` deja de dar 500; lista activas y dadas de baja, la baja administrativa guarda motivo y soft delete, y restaurar una `baja` la deja `activa` (una `adoptada` conserva su estado).
+
+*   **HU-51 ✅ (Reactivación e historial):** la cuenta de adoptante se reactiva desde el login o desde el admin; se restauran usuario y perfil, se conservan las solicitudes canceladas y las adopciones, y las dos bajas usan `BajaAdoptanteService`.
+*   **HU-37 ✅ (Baja de publicación cierra solicitudes):** las solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja, dentro de una transacción; las resueltas no se tocan.
+*   **HU-38 ✅ (Revertir adopción deja la mascota disponible):** el estado se recalcula desde las solicitudes activas (`activa`/`completa`), con `lockForUpdate`; la publicación vuelve a la galería y otro adoptante puede solicitar.

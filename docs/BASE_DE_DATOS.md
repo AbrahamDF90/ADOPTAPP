@@ -3,6 +3,8 @@
 El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren historial: `users` (HU-34), `adoptantes`, `refugios`, `publicaciones` y `solicitudes`. Una cuenta dada de baja conserva su fila y su historial; el email y el DNI no se liberan.
 
 > **HU-50:** el tipo de animal y la raza dejaron de ser texto libre. Ahora son catálogos (`especies` y `razas`) administrados por el admin, con FK compuesta para que una raza no pueda pertenecer a otra especie.
+>
+> **HU-51:** la reactivación restaura `users.deleted_at` y `adoptantes.deleted_at` en una transacción. No resucita solicitudes; las canceladas y las adopciones quedan como historial.
 
 ## 1. Tabla `users` (Credenciales)
 * `id`, `name`, `email` (único), `password`, `role` (`admin`, `refugio`, `adoptante`, default `adoptante`).
@@ -34,7 +36,7 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 * `sexo`: `macho`, `hembra` o `desconocido` (validado con `Rule::in`).
 * `tamano`: `pequeno`, `mediano` o `grande` (validado; nullable solo en publicaciones viejas).
 * `edad_meses` (`smallint unsigned`): la UI pide **valor + unidad** (meses 1–11 o años 1–10) y el backend guarda el total en meses. `NULL` = edad no informada.
-* `estado`: `activa`, `completa`, `adoptada`, `baja`.
+* `estado`: `activa`, `completa`, `adoptada`, `baja`. Al revertir una adopción se recalcula `activa`/`completa` desde las solicitudes activas (HU-38).
 * `motivo_baja` (texto), `created_at`, `updated_at`, `deleted_at`.
 
 **Índices:** `(especie_id, estado)`, `raza_id`, `deleted_at` (por el soft delete). La FK compuesta usa el índice de `raza_id`/`(raza_id, especie_id)`.
@@ -42,6 +44,7 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 ## 7. Tabla `solicitudes` (Flujo de Adopción)
 * `id`, `publicacion_id` (FK, cascade), `adoptante_id` (FK, cascade).
 * `estado`: `pendiente`, `en_entrevista`, `aceptada`, `cerrada`, `cancelada`.
+  * `cerrada` también se origina por la baja de la publicación (HU-37); las resueltas no se reabren al restaurar la publicación.
 * `fecha_entrevista` (nullable), `motivo_cierre` (nullable), `created_at`, `updated_at`, `deleted_at`.
 * `UNIQUE (publicacion_id, adoptante_id)`: un adoptante no puede duplicar la solicitud a la misma publicación.
 
