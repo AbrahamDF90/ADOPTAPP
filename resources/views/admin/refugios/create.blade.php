@@ -25,7 +25,12 @@
 
                     <div class="mb-4">
                         <label class="block text-gray-700">Contraseña temporal</label>
-                        <input type="password" name="password" class="w-full border-gray-300 rounded mt-1" required minlength="8">
+                        <x-password-input id="password" name="password" class="w-full mt-1" required minlength="8" autocomplete="new-password" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-gray-700">Repetir contraseña</label>
+                        <x-password-input id="password_confirmation" name="password_confirmation" class="w-full mt-1" required minlength="8" autocomplete="new-password" />
                     </div>
 
                     <div class="mb-4">

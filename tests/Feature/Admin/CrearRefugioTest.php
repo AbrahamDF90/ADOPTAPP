@@ -13,6 +13,7 @@ it('marca verificado el email de un refugio creado por el admin', function () {
             'nombre' => 'Refugio Nuevo',
             'email' => 'refugio@adoptapp.com',
             'password' => 'password123',
+            'password_confirmation' => 'password123',
             'ubicacion' => 'CABA',
             'direccion' => 'Calle 1',
             'telefono' => '123456',
