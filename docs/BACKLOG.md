@@ -18,7 +18,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-10 ✅ (Editar/Bloquear Refugio):** Admin puede editar datos del refugio o bloquearlo (si se bloquea, sus publicaciones pasan a estado "baja").
 *   **HU-11 ✅ (Crear Publicación):** Refugio sube foto de mascota...create`*.
 *   **HU-12 ✅ (Editar Publicación):** Refugio edita foto o datos de su publicación.
-*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció).
+*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció). *Corregido por HU-37: cierra las solicitudes activas.*
 *   **HU-14 ✅ (Listado Público):** Visitantes ven publicaciones `activas`. Paginación de 12.
 *   **HU-15 ✅ (Detalle Público):** Visitante ve detalle. Botón "Solicitar adopción" (solo adoptantes logueados).
 
@@ -38,7 +38,7 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 5 y 6: Panel Admin y Cierre
 *   **HU-25 ✅ (Purga Notificaciones):** Admin borra notificaciones de más de 90 días.
 *   **HU-26 ✅ (Ver Usuarios Admin):** Admin ve listado de adoptantes y refugios.
-*   **HU-27 ✅ (Ver Publicaciones Admin):** Admin supervisa publicaciones activas y dadas de baja. Puede restaurarlas usando SoftDeletes.
+*   **HU-27 ✅ (Ver Publicaciones Admin):** Admin supervisa publicaciones activas y dadas de baja. Puede restaurarlas usando SoftDeletes. *Corregido por HU-35.*
 *   **HU-28 ✅ (Estadísticas):** Dashboards con métricas para Admin y Refugio.
 *   **HU-29 ⏳ (Documentación Final):** Manual de usuario, UML, Gantt, etc.
 *   **HU-30 ⏳ (Deploy Final):** Puesta en producción y pruebas finales.
@@ -53,4 +53,7 @@ Este documento es la hoja de ruta del proyecto.
 
 ## 🏃‍♂️ Sprint 7: Correcciones post-auditoría
 *   **HU-50 ✅ (Catálogos de tipo y raza):** `especies` y `razas` administradas por el admin; la publicación usa `especie_id`/`raza_id` con validación de pertenencia, la raza es obligatoria, la edad se guarda en meses (la UI acepta 1–11 meses o 1–10 años), el tamaño es Pequeño/Mediano/Grande y la foto es única, validada y optimizada a 1600 px WebP. Backfill de `Gaturro` → Gato/Mezcla y eliminación de `especie`/`edad_aproximada`.
+*   **HU-35 ✅ (Panel admin de publicaciones):** `/admin/publicaciones` deja de dar 500; lista activas y dadas de baja, la baja administrativa guarda motivo y soft delete, y restaurar una `baja` la deja `activa` (una `adoptada` conserva su estado).
+
 *   **HU-51 ✅ (Reactivación e historial):** la cuenta de adoptante se reactiva desde el login o desde el admin; se restauran usuario y perfil, se conservan las solicitudes canceladas y las adopciones, y las dos bajas usan `BajaAdoptanteService`.
+*   **HU-37 ✅ (Baja de publicación cierra solicitudes):** las solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja, dentro de una transacción; las resueltas no se tocan.
