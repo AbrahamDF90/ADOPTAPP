@@ -85,7 +85,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 
 **HU-20: Aceptar Solicitud de Adopción**
 *   Validación de pertenencia y estados (`pendiente` o `en_entrevista`).
-*   **Transaction Script:** `DB::transaction` para aceptar la solicitud, cambiar la publicación a `adoptada`, cerrar las demás y crear el registro en `adopciones`.
+*   **Transaction Script + Lock:** la transacción bloquea la solicitud y la publicación (`lockForUpdate`), revalida dentro y verifica que no exista otra adopción activa. Es idempotente: dos clics no crean dos adopciones (HU-40).
 
 **HU-21: Revertir Adopción**
 *   Validación de existencia de adopción `activa`.
@@ -304,3 +304,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Http/Controllers/Adoptante/SolicitudController.php`, `tests/Feature/CrearSolicitudTest.php`.
 - **Deuda:** SQLite no permite probar concurrencia real; el test verifica que el conteo corre dentro de la transacción y el lock queda listo para MariaDB. La re-solicitud después de una cancelación/cierre sigue en HU-46.
 - **Probar:** con 2 activas, la tercera deja la publicación `completa`; con 3, la cuarta se rechaza sin crear nada; una publicación no activa y un duplicado también se rechazan. Correr `php artisan test --filter=CrearSolicitudTest`.
+
+### HU-40 — Aceptar solicitud sin dobles adopciones
+- **Qué:** aceptar una solicitud es idempotente y seguro ante dobles clics o requests simultáneos. La transacción bloquea solicitud y publicación, revalida estado/disponibilidad y rechaza si ya hay una adopción activa; crea exactamente una adopción y cierra las demás solicitudes activas.
+- **Patrón:** Transaction Script + Pessimistic Locking (`lockForUpdate`) + idempotencia; orden de locks solicitud → publicación. Una adopción activa por publicación se garantiza en la aplicación (no hay índice parcial portable entre MariaDB y SQLite).
+- **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `tests/Feature/AceptarSolicitudTest.php`.
+- **Deuda:** el índice único parcial `WHERE estado_adopcion = 'activa'` queda anotado para PostgreSQL; en MariaDB/SQLite se compensa con el lock. Extraer `AceptarSolicitudService` sigue en HU-48.
+- **Probar:** aceptar una solicitud, volver a aceptarla y verificar que hay una sola adopción; intentar aceptar otra solicitud de una publicación ya adoptada; con una solicitud cancelada/cerrada debe dar error. Correr `php artisan test --filter=AceptarSolicitudTest`.

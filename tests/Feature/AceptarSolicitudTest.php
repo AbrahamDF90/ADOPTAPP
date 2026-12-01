@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Adopcion;
+use App\Models\Adoptante;
 use App\Models\Publicacion;
 use App\Models\Refugio;
 use App\Models\Solicitud;
@@ -69,4 +71,83 @@ it('no permite aceptar una solicitud de otro refugio', function () {
     // Assert
     $response->assertForbidden();
     expect($solicitud->fresh()->estado)->not->toBe('aceptada');
+});
+
+it('no crea una segunda adopción si se acepta dos veces la misma solicitud', function () {
+    $userRefugio = User::factory()->create(['role' => 'refugio']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
+        'estado' => 'completa',
+    ]);
+    $solicitud = Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'estado' => 'pendiente',
+    ]);
+
+    $this->actingAs($userRefugio)
+        ->patch(route('refugio.solicitudes.aceptar', $solicitud))
+        ->assertRedirect(route('refugio.solicitudes.index'));
+
+    $response = $this->actingAs($userRefugio)
+        ->patch(route('refugio.solicitudes.aceptar', $solicitud));
+
+    $response->assertRedirect(route('refugio.solicitudes.show', $solicitud));
+    $response->assertSessionHas('error');
+    expect($solicitud->fresh()->estado)->toBe('aceptada');
+    expect($publicacion->fresh()->estado)->toBe('adoptada');
+    $this->assertDatabaseCount('adopciones', 1);
+});
+
+it('no acepta otra solicitud si la publicación ya tiene una adopción activa', function () {
+    $userRefugio = User::factory()->create(['role' => 'refugio']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
+        'estado' => 'adoptada',
+    ]);
+
+    Adopcion::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => Adoptante::factory()->create()->id,
+        'estado_adopcion' => 'activa',
+    ]);
+
+    $otra = Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'estado' => 'pendiente',
+    ]);
+
+    $response = $this->actingAs($userRefugio)
+        ->patch(route('refugio.solicitudes.aceptar', $otra));
+
+    $response->assertRedirect(route('refugio.solicitudes.show', $otra));
+    $response->assertSessionHas('error');
+    $this->assertDatabaseCount('adopciones', 1);
+    expect($otra->fresh()->estado)->toBe('pendiente');
+});
+
+it('rechaza aceptar una solicitud cancelada o cerrada', function () {
+    $userRefugio = User::factory()->create(['role' => 'refugio']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
+        'estado' => 'activa',
+    ]);
+
+    foreach (['cancelada', 'cerrada'] as $estado) {
+        $solicitud = Solicitud::factory()->create([
+            'publicacion_id' => $publicacion->id,
+            'estado' => $estado,
+        ]);
+
+        $response = $this->actingAs($userRefugio)
+            ->patch(route('refugio.solicitudes.aceptar', $solicitud));
+
+        $response->assertRedirect(route('refugio.solicitudes.show', $solicitud));
+        $response->assertSessionHas('error');
+        expect($solicitud->fresh()->estado)->toBe($estado);
+    }
+
+    $this->assertDatabaseCount('adopciones', 0);
 });
