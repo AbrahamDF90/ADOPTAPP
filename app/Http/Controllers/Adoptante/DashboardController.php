@@ -29,7 +29,11 @@ class DashboardController extends Controller
 
         // Traemos sus solicitudes ordenadas por fecha, incluyendo los datos de la publicación
         $solicitudes = $adoptante->solicitudes()
-            ->with(['publicacion.especie', 'publicacion.raza'])
+            ->with([
+                'publicacion' => fn ($query) => $query->withTrashed(),
+                'publicacion.especie',
+                'publicacion.raza',
+            ])
             ->orderBy('created_at', 'desc')
             ->get();
 

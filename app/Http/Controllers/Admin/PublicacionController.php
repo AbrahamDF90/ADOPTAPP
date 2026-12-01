@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Publicacion;
+use App\Services\BajaPublicacionService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -33,20 +34,18 @@ class PublicacionController extends Controller
     }
 
     /**
-     * Baja administrativa: guarda el motivo, marca `baja` y aplica SoftDelete.
+     * Baja administrativa: guarda el motivo, cierra solicitudes activas y
+     * aplica SoftDelete.
      *
-     * Patrón: Transaction Script para que estado y `deleted_at` queden juntos.
+     * Patrón: Service Layer + Transaction Script (`BajaPublicacionService`).
      */
-    public function destroy(Publicacion $publicacion)
+    public function destroy(Publicacion $publicacion, BajaPublicacionService $bajas)
     {
-        DB::transaction(function () use ($publicacion) {
-            $publicacion->update([
-                'estado' => 'baja',
-                'motivo_baja' => 'Baja administrativa',
-            ]);
-
-            $publicacion->delete();
-        });
+        $bajas->darDeBaja(
+            $publicacion,
+            'Baja administrativa',
+            'Publicación dada de baja por el administrador.',
+        );
 
         return back()->with('success', 'Publicación dada de baja correctamente.');
     }
