@@ -71,3 +71,12 @@
 *   **Navegación:** “Adopciones” en el menú del refugio y botón “Ver Adopciones (N)” en el dashboard.
 *   **Panel:** `/refugio/adopciones`, 10 por página; columnas mascota, adoptante, fecha, estado de adopción y estado de la mascota.
 *   **Cambio de estado:** solo en adopciones activas (select + “Actualizar”); las canceladas se ven en modo lectura.
+
+## 13. Correcciones visuales (UI)
+
+*   **Auth:** la tarjeta de `layouts/guest` pasó a fondo claro y `input-label` a `font-semibold`, para que títulos y labels se lean sobre el fondo negro.
+*   **Contraseñas:** componente `x-password-input` con ojo (mostrar/ocultar) en login, registro, reset, confirmación, reactivación, perfil y alta de refugio. El alta exige doble escritura (`password_confirmation` + regla `confirmed`).
+*   **Dashboards:** `/dashboard` redirige al panel del rol (`admin.dashboard`, `refugio.dashboard`, `adoptante.dashboard`); se quitó el link “Dashboard” genérico que se duplicaba con el panel.
+*   **Fotos:** la grilla del landing y el detalle usan `object-contain` con fondo `bg-gray-100`, sin recortar la imagen.
+*   **Landing:** patitas `🐾` animadas (`@keyframes paw-walk`) sobre la franja verde, caminando y desvaneciéndose.
+*   **Subida:** publicaciones hasta 10 MB + `mimes`/`mimetypes`/`dimensions`; perfil y registro hasta 2 MB + `mimes`/`mimetypes`.
