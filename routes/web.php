@@ -4,7 +4,9 @@
 // IMPORTACIÓN DE CONTROLADORES
 // =========================================================================
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController; // HU-28
+use App\Http\Controllers\Admin\EspecieController; // HU-50
 use App\Http\Controllers\Admin\PublicacionController as AdminPublicacionController; // HU-27
+use App\Http\Controllers\Admin\RazaController; // HU-50
 use App\Http\Controllers\Admin\RefugioController;
 use App\Http\Controllers\Admin\UsuarioController; // HU-26
 use App\Http\Controllers\Adoptante\DashboardController;
@@ -70,6 +72,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     // HU-26
     Route::get('/adoptantes', [UsuarioController::class, 'adoptantes'])->name('admin.adoptantes.index');
     Route::get('/refugios', [UsuarioController::class, 'refugios'])->name('admin.refugios.index');
+    // HU-51: historial y reactivación de adoptantes dados de baja
+    Route::get('/adoptantes/baja', [UsuarioController::class, 'adoptantesBaja'])->name('admin.adoptantes.baja');
+    Route::post('/adoptantes/{id}/reactivar', [UsuarioController::class, 'reactivar'])->name('admin.adoptantes.reactivar');
     // HU-27
     Route::get('/publicaciones', [AdminPublicacionController::class, 'index'])->name('admin.publicaciones.index');
     Route::delete('/publicaciones/{publicacion}', [AdminPublicacionController::class, 'destroy'])->name('admin.publicaciones.destroy');
@@ -78,6 +83,21 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/refugios/{refugio}/editar', [RefugioController::class, 'edit'])->name('admin.refugios.edit');
     Route::patch('/refugios/{refugio}', [RefugioController::class, 'update'])->name('admin.refugios.update');
     Route::patch('/refugios/{refugio}/toggle', [RefugioController::class, 'toggleActivo'])->name('admin.refugios.toggle');
+
+    // HU-50: catálogos de especies y razas
+    Route::get('/especies', [EspecieController::class, 'index'])->name('admin.especies.index');
+    Route::get('/especies/crear', [EspecieController::class, 'create'])->name('admin.especies.create');
+    Route::post('/especies', [EspecieController::class, 'store'])->name('admin.especies.store');
+    Route::get('/especies/{especie}/editar', [EspecieController::class, 'edit'])->name('admin.especies.edit');
+    Route::patch('/especies/{especie}', [EspecieController::class, 'update'])->name('admin.especies.update');
+    Route::patch('/especies/{especie}/toggle', [EspecieController::class, 'toggleActivo'])->name('admin.especies.toggle');
+
+    Route::get('/razas', [RazaController::class, 'index'])->name('admin.razas.index');
+    Route::get('/razas/crear', [RazaController::class, 'create'])->name('admin.razas.create');
+    Route::post('/razas', [RazaController::class, 'store'])->name('admin.razas.store');
+    Route::get('/razas/{raza}/editar', [RazaController::class, 'edit'])->name('admin.razas.edit');
+    Route::patch('/razas/{raza}', [RazaController::class, 'update'])->name('admin.razas.update');
+    Route::patch('/razas/{raza}/toggle', [RazaController::class, 'toggleActivo'])->name('admin.razas.toggle');
 });
 
 // =========================================================================

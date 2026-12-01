@@ -23,10 +23,14 @@
                         <div class="border border-gray-200 rounded-lg p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
                             
                             <div class="flex items-center gap-4 w-full">
-                                {{-- Imagen de la mascota --}}
-                                <img src="{{ asset('storage/' . $solicitud->publicacion->foto) }}" class="w-16 h-16 object-cover rounded-md" alt="Mascota">
+                                {{-- Imagen de la mascota (la publicación puede estar dada de baja) --}}
+                                @if ($solicitud->publicacion?->foto)
+                                    <img src="{{ asset('storage/' . $solicitud->publicacion->foto) }}" class="w-16 h-16 object-cover rounded-md" alt="Mascota">
+                                @else
+                                    <div class="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center text-xs text-gray-500">Sin foto</div>
+                                @endif
                                 <div>
-                                    <h4 class="font-bold text-gray-800">{{ $solicitud->publicacion->especie }}</h4>
+                                    <h4 class="font-bold text-gray-800">{{ $solicitud->publicacion?->especieNombre() ?? 'Publicación dada de baja' }}</h4>
                                     {{-- Formateo de fecha con Carbon --}}
                                     <p class="text-sm text-gray-500">Solicitado el: {{ $solicitud->created_at->format('d/m/Y') }}</p>
                                 </div>

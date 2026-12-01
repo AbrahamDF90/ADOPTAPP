@@ -3,8 +3,8 @@
 Este proyecto es una plataforma web diseñada para centralizar la adopción de mascotas, conectando refugios con potenciales adoptantes mediante un proceso transparente y controlado.
 
 ## 🛠️ Stack Tecnológico
-*   **Backend:** Laravel 13 (PHP 8.4.27)
-*   **Frontend:** Blade + Tailwind CSS + Vite
+*   **Backend:** Laravel 13 (PHP 8.4+, CI con PHP 8.5)
+*   **Frontend:** Blade + Tailwind CSS + Vite (Node 22)
 *   **Base de Datos:** MariaDB
 *   **Servidor:** Debian 13 (VM en Proxmox) + Nginx
 
@@ -52,10 +52,11 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 **HU-11: Crear Publicación (Refugio)**
 *   El refugio puede subir una foto y datos de la mascota.
 *   **Storage Pattern:** Uso de `store('publicaciones', 'public')` para guardar la imagen en el disco.
+*   **HU-50:** el tipo de animal y la raza se eligen del catálogo; la edad se carga como valor + unidad (meses o años).
 
 **HU-14: Galería Pública de Mascotas**
 *   Se creó el `HomeController` para manejar la página de inicio.
-*   **Eager Loading:** `with('refugio')` para optimizar el rendimiento (evita el problema N+1).
+*   **Eager Loading:** `with(['refugio', 'especie', 'raza'])` para optimizar el rendimiento (evita el problema N+1).
 *   **Paginación Nativa:** 12 ítems por página.
 *   La vista se maquetó con **Tailwind CSS** usando CSS Grid (`grid-cols-1 md:grid-cols-4`).
 
@@ -88,7 +89,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 
 **HU-21: Revertir Adopción**
 *   Validación de existencia de adopción `activa`.
-*   **Transaction Script:** Cancela la adopción (`estado_adopcion='cancelada'`), devuelve la publicación a `completa` y la solicitud a `pendiente`.
+*   **Transaction Script:** Cancela la adopción (`estado_adopcion='cancelada'`), devuelve la solicitud a `pendiente` y **recalcula** la publicación: `activa` si hay menos de 3 solicitudes activas, `completa` si ya hay 3.
 
 **HU-22: Estado Post-Adopción de la Mascota**
 *   Controlador `Refugio\AdopcionController@updateEstado`.
@@ -113,7 +114,8 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 **HU-27: Gestión de Publicaciones (Admin)**
 *   `Admin\PublicacionController`.
 *   **SoftDeletes:** Uso de `withTrashed()` para ver publicaciones dadas de baja y `restore()` para recuperarlas.
-*   Vista con tabla, badges de estado y formularios de acción.
+*   Vista en `resources/views/admin/publicaciones/index.blade.php` (movida en HU-35) con tabla, badges de estado y formularios de acción.
+*   **HU-35:** la baja administrativa guarda el motivo y aplica soft delete; restaurar una publicación en `baja` la deja `activa`, y una `adoptada` conserva su estado.
 
 **HU-28: Dashboards de Estadísticas (Admin y Refugio)**
 *   **Service Layer:** Creación de `EstadisticaService` (SRP) para centralizar las consultas de conteo.
@@ -198,17 +200,24 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 3. **Storage Pattern:** Abstracción del manejo de archivos.
 4. **Route Model Binding:** Inyección automática de la `Publicacion` desde la URL.
 
-### HU-08: Baja de Cuenta del Adoptante
+### HU-08: Baja de Cuenta del Adoptante (corregida por HU-34)
 **Solución Implementada:**
 * Se agregó el método `destroy` al `Adoptante\PerfilController` para procesar la baja del usuario.
 * **Transaction Script:** Se utilizó `DB::transaction` para garantizar la atomicidad del proceso: se cancelan las solicitudes activas del adoptante y luego se borra lógicamente su perfil y su cuenta de usuario.
-* **SoftDeletes:** Se implementó el borrado lógico en los modelos `User` y `Adoptante` para no perder el historial de adopciones. Si el usuario se vuelve a registrar con el mismo DNI, el sistema podrá recuperar su historial previo.
+* **SoftDeletes:** Se implementó el borrado lógico en los modelos `User` y `Adoptante` para no perder el historial de adopciones. La cuenta no se «recupera» automáticamente: el DNI y el email no se liberan y un nuevo registro con esos datos se rechaza.
 * **Seguridad:** Se cerró la sesión del usuario (`Auth::logout()`) y se invalidó la sesión tras la baja.
 
 **Patrones de Diseño:**
 1. **SoftDeletes:** Trait de Laravel para borrado lógico.
 2. **Transaction Script:** Uso de `DB::transaction` para asegurar la integridad de los datos.
 3. **MVC:** Lógica en el Controlador y botón de acción en la Vista.
+
+### HU-34 — Baja de cuenta sin pérdida de historial
+- **Qué:** la baja del adoptante ahora es lógica en `users` y `adoptantes`; las solicitudes activas pasan a `cancelada` y las adopciones se conservan. Mientras está dada de baja no puede iniciar sesión; desde HU-51 puede reactivarla. No puede registrar el mismo DNI/email.
+- **Patrón:** SoftDeletes + Transaction Script en `Adoptante\PerfilController@destroy`; logout después de la transacción.
+- **Archivos:** `app/Models/User.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `database/migrations/2026_11_30_000000_add_soft_deletes_to_users_table.php`, `tests/Feature/BajaAdoptanteTest.php`.
+- **Deuda:** resuelta en HU-51: `BajaAdoptanteService` unifica la baja del perfil y la de Breeze, y el admin ya ve el historial en “Dados de baja”.
+- **Probar:** darse de baja desde `mi-perfil/perfil`, verificar que no se puede volver a entrar y que la solicitud quedó cancelada; correr `php artisan test --filter=BajaAdoptante`.
 
 ### HU-17: Cancelar Solicitud de Adopción
 **Solución Implementada:**
@@ -228,6 +237,7 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 * **Seguridad:** Se validó la pertenencia (403 si el refugio intenta borrar la mascota de otro).
 * **Regla de Negocio:** Se solicita un "motivo de baja" antes de ocultar la publicación.
 * **SoftDeletes:** La publicación no se elimina físicamente de la base de datos, sino que se marca con `deleted_at` para conservar el historial. El estado cambia a `baja`.
+* **HU-37:** la baja también cierra las solicitudes `pendiente`/`en_entrevista` con el motivo «Publicación dada de baja por el refugio.»; las resueltas no se tocan.
 
 **Patrones de Diseño:**
 1. **SoftDeletes:** Para conservar el historial y permitir restauraciones (como hace el Admin en la HU-27).
@@ -243,3 +253,47 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 **Patrones de Diseño:**
 1. **Transaction Script:** Para coordinar la actualización del refugio y sus publicaciones.
 2. **Active Record:** Uso de `update()` sobre el modelo `Refugio` y su relación `publicaciones()`.
+
+### HU-49 — CI, PHP 8.5, Node 22 y dependencias
+- **Qué:** el CI quedó fijado a PHP 8.5 y Node 22, con `npm ci`, `checkout@v5`, `setup-node` y `composer audit --locked`. Se actualizaron Laravel (13.44.1) y Symfony (8.2.0) para cerrar los advisories de noviembre 2026; `composer audit` y `npm audit` quedan limpios.
+- **Patrón:** CI/CD (GitHub Actions) + gestión de dependencias; el workflow es la fuente de verdad de las versiones de PHP/Node.
+- **Archivos:** `.github/workflows/ci.yml`, `composer.json`, `composer.lock`, `package.json`, `README.md`, `docs/CI.md`.
+- **Deuda:** la máquina local y la VM siguen en PHP 8.4.28; hay que subirlas a 8.5 (no a 8.6: Laravel 13 solo soporta 8.3–8.5). El deploy no corre `composer audit`.
+- **Probar:** abrir un PR a `develop` y ver el workflow; localmente `composer audit`, `npm ci`, `npm run build`, `php artisan test` y `./vendor/bin/pint --test`.
+
+**Decisión:** se eligió PHP 8.5 porque es la última rama soportada por Laravel 13; PHP 8.6.0 es la última estable de PHP pero todavía no está soportada por el framework. Node 22 porque Vite 8 exige `^20.19.0 || >=22.12.0`. `npm ci` y `composer audit --locked` se agregaron para que el CI sea reproducible y falle ante un advisory. Ver [docs/CI.md](docs/CI.md).
+
+### HU-50: Catálogos de tipo de animal y raza (Admin)
+- **Qué:** el tipo de animal y la raza dejaron de ser texto libre. El admin administra `especies` y `razas` (crear, editar, activar/desactivar); el refugio elige ambos con un select dependiente y la raza es obligatoria. La edad se carga como valor + unidad (meses 1–11 o años 1–10) y se guarda en `edad_meses`; el tamaño es Pequeño/Mediano/Grande. La foto es única, se valida y se optimiza a 1600 px WebP.
+- **Patrón:** Active Record + catálogo con FK; `PublicacionRequest` (FormRequest) valida la pertenencia raza → especie, edad, tamaño y foto; `CatalogoBackfill` y `FotoPublicacionService` (Service Layer) mapean los datos viejos y optimizan la imagen; Alpine para el select dependiente.
+- **Archivos:** `app/Models/Especie.php`, `app/Models/Raza.php`, `app/Http/Requests/PublicacionRequest.php`, `app/Http/Controllers/Admin/EspecieController.php` y `RazaController.php`, `database/migrations/2026_11_30_010000_create_especies_table.php` (y las tres siguientes).
+- **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). El listado admin de publicaciones se resolvió en HU-35; queda para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
+- **Probar:** entrar como admin a `/admin/especies` y `/admin/razas`, crear una raza para Gato, publicar como refugio eligiendo Gato + Carey, tamaño Mediano, edad 3 meses y una foto JPG/PNG/WebP de hasta 10 MB; probar Perro + Carey, una edad de 12 meses o 11 años, un tamaño inválido y un PDF como foto (todos deben fallar). Correr `php artisan test --filter='PublicacionTest|CatalogoTest'`.
+
+### HU-35 — Panel admin de publicaciones
+- **Qué:** `GET /admin/publicaciones` dejó de dar 500; el admin ve activas y dadas de baja, puede darlas de baja con motivo y restaurarlas. Al restaurar una `baja` vuelve a `activa`; una `adoptada` conserva su estado.
+- **Patrón:** MVC + SoftDeletes + Transaction Script; `withTrashed()` en el listado y `restore()` con recomputo de estado.
+- **Archivos:** `app/Http/Controllers/Admin/PublicacionController.php`, `resources/views/admin/publicaciones/index.blade.php`, `resources/views/admin/dashboard.blade.php`, `tests/Feature/Admin/PublicacionesAdminTest.php`.
+- **Deuda:** el listado no filtra por estado ni busca, y el admin no puede editar los datos de la publicación (solo baja/restaura). Si crece, extraer filtros a un servicio (HU-48).
+- **Probar:** entrar como admin a `/admin/publicaciones`, dar de baja una publicación y restaurarla; verificar que vuelve a la galería. Correr `php artisan test --filter=PublicacionesAdminTest`.
+
+### HU-51 — Reactivación de cuenta e historial
+- **Qué:** una cuenta de adoptante dada de baja puede reactivarse desde el login con email y contraseña, o desde el admin en “Dados de baja”. Se restauran usuario y perfil, pero no se resucitan solicitudes: las canceladas y las adopciones quedan como historial. Las dos bajas (perfil de adoptante y menú Perfil de Breeze) ahora usan el mismo servicio.
+- **Patrón:** Service Layer + Transaction Script (`BajaAdoptanteService`, `ReactivarAdoptanteService`) + SoftDeletes; `withTrashed()` para buscar y restaurar; `onlyTrashed()` en el listado admin.
+- **Archivos:** `app/Services/BajaAdoptanteService.php`, `app/Services/ReactivarAdoptanteService.php`, `app/Http/Controllers/Auth/ReactivarCuentaController.php`, `app/Http/Controllers/Admin/UsuarioController.php`, `app/Http/Controllers/ProfileController.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `resources/views/auth/reactivar-cuenta.blade.php`, `resources/views/admin/usuarios/adoptantes-baja.blade.php`, `tests/Feature/ReactivarCuentaTest.php`, `tests/Feature/Admin/AdoptantesBajaTest.php`.
+- **Deuda:** la reactivación autoservicio es solo para adoptantes; un refugio o admin dado de baja por el menú Perfil necesita intervención del admin (HU-36/48). El listado de bajas no busca ni filtra.
+- **Probar:** darse de baja, ir al login, “¿Diste de baja tu cuenta? Reactivala”, ingresar email/contraseña y verificar que vuelve el historial; como admin, entrar a `/admin/adoptantes/baja` y reactivar. Correr `php artisan test --filter='ReactivarCuentaTest|AdoptantesBajaTest'`.
+
+### HU-37 — La baja de publicación cierra sus solicitudes
+- **Qué:** cuando un refugio (o el admin) da de baja una publicación, sus solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja. Las `aceptada`, `cancelada`, `cerrada` y `rechazada` conservan su estado y motivo. El panel del adoptante muestra la solicitud como cerrada y no como pendiente.
+- **Patrón:** Service Layer + Transaction Script (`BajaPublicacionService`): cierre masivo de solicitudes, estado `baja` y soft delete en una sola transacción. Se usa `update()` masivo porque no hay eventos por fila.
+- **Archivos:** `app/Services/BajaPublicacionService.php`, `app/Http/Controllers/Refugio/PublicacionController.php`, `app/Http/Controllers/Admin/PublicacionController.php`, `app/Http/Controllers/Adoptante/DashboardController.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/BajaPublicacionTest.php`.
+- **Deuda:** la publicación se puede restaurar (HU-35), pero las solicitudes cerradas no se reabren; volver a solicitar tras una cancelación/cierre queda para HU-46.
+- **Probar:** dar de baja una publicación con solicitudes pendientes y verificar que pasan a `cerrada`; abrir el panel del adoptante y ver que ya no dice «Pendiente». Correr `php artisan test --filter='BajaPublicacionTest|PublicacionesAdminTest'`.
+
+### HU-38 — Revertir adopción deja la mascota disponible
+- **Qué:** al revertir una adopción, la publicación vuelve a `activa` (visible en la galería y con cupo) en lugar de quedar en `completa` sin solicitudes activas. Si ya hay 3 activas queda `completa`. Las solicitudes cerradas al aceptar no se reabren y, si otra adopción activa sigue vigente, no se toca el estado.
+- **Patrón:** Transaction Script + estado derivado + `lockForUpdate` en la publicación; el estado se recalcula contando solicitudes `pendiente`/`en_entrevista`, no se fija a mano.
+- **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `tests/Feature/RevertirAdopcionTest.php`.
+- **Deuda:** las solicitudes `cerrada` no se reabren; volver a solicitar después de un cierre queda para HU-46. Extraer `RevertirAdopcionService` para bajar el controlador de 50 líneas queda para HU-48.
+- **Probar:** aceptar una solicitud, revertir la adopción y verificar que la publicación aparece en la galería, su detalle responde 200 y otro adoptante puede solicitar. Correr `php artisan test --filter=RevertirAdopcionTest`.

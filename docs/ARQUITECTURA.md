@@ -15,7 +15,7 @@ ADOPTAPP es un **monolito MVC** en Laravel 13, renderizado en el servidor con Bl
 | Autenticación | Sesión + Laravel Breeze; roles con `RoleMiddleware` |
 | Correo | Brevo (SMTP) para verificación y reseteo |
 | Pruebas | Pest + PHPUnit |
-| CI | GitHub Actions |
+| CI | GitHub Actions (PHP 8.5, Node 22, `npm ci`, `composer audit`) |
 | Producción | Debian 13, Nginx, PHP-FPM, MariaDB, HTTPS con Certbot, NO-IP |
 
 ## 2. Flujo de una petición
@@ -72,8 +72,8 @@ app/
   Http/Controllers/{Admin,Adoptante,Refugio,Auth}/
   Http/Middleware/RoleMiddleware.php
   Http/Requests/
-  Models/            (7 modelos)
-  Services/          (1 servicio: EstadisticaService)
+  Models/            (9 modelos: incluye Especie y Raza)
+  Services/          (EstadisticaService, CatalogoBackfill, FotoPublicacionService, BajaAdoptanteService, ReactivarAdoptanteService, BajaPublicacionService)
   Notifications/     (2 notificaciones)
 resources/views/
   {admin,adoptante,refugio,auth,layouts,components}/
@@ -104,13 +104,15 @@ docs/                (arquitectura, base, frontend, reglas, backlog)
 | Testing | SQLite `:memory:` | `array` | `php artisan test` |
 | Producción | MariaDB | Brevo (SMTP) | `https://adoptapp.sytes.net` |
 
-**Flujo de despliegue:** push/PR → GitHub Actions (PHP 8.4, SQLite, Vite, Pest) → merge a `develop` → deploy manual por SSH a la VM Debian (pull, `migrate --force`, `npm run build`, recarga de PHP-FPM/Nginx) → merge a `main` al cerrar la entrega.
+**Flujo de despliegue:** push/PR → GitHub Actions (PHP 8.5, Node 22, SQLite, Vite, Pest) → merge a `develop` → deploy manual por SSH a la VM Debian (pull, `migrate --force`, `npm run build`, recarga de PHP-FPM/Nginx) → merge a `main` al cerrar la entrega.
 
 **Infraestructura:** VM en Proxmox, Nginx delante de PHP-FPM, MariaDB local, certificado de Let's Encrypt y NO-IP para el dominio. Los backups diarios figuran en el plan de trabajo; hay que verificarlos en la VM.
 
 ## 7. Datos (resumen)
 
-Siete tablas: `users`, `adoptantes`, `refugios`, `publicaciones`, `solicitudes`, `adopciones` y `notifications` (más las de framework: `sessions`, `cache`, `jobs`).
+Nueve tablas: `users`, `adoptantes`, `refugios`, `publicaciones`, `solicitudes`, `adopciones`, `notifications`, `especies` y `razas` (más las de framework: `sessions`, `cache`, `jobs`).
+
+- `publicaciones` referencia `especie_id` y `raza_id`; la FK compuesta `(raza_id, especie_id) → razas(id, especie_id)` impide mezclar una raza con otra especie.
 
 - Publicación: `activa`, `completa`, `adoptada`, `baja`.
 - Solicitud: `pendiente`, `en_entrevista`, `aceptada`, `cerrada`, `cancelada`.
@@ -127,11 +129,13 @@ El detalle de columnas y relaciones está en `BASE_DE_DATOS.md`.
 | Notificación al adoptante sin cablear | El aviso nunca llega | HU-41 |
 | Sin bandeja de notificaciones para el refugio | Los avisos se acumulan sin leerse | HU-42 |
 | Verificación de email no exigida | Cualquiera opera sin verificar | HU-43 |
-| Baja de adoptante con borrado físico | Se pierde el historial y queda una cuenta zombi | HU-34 |
-| Vista de admin de publicaciones ausente | `/admin/publicaciones` devuelve 500 | HU-35 |
+| Baja de adoptante con borrado físico | Resuelto: SoftDeletes + `BajaAdoptanteService` (HU-34/51) | HU-34 |
+| Vista de admin de publicaciones ausente | Resuelto: panel admin con baja/restauración (HU-35) | HU-35 |
 | Estados como strings sin enum | Riesgo de errores de tipeo | Refactor futuro |
 | Seeder de admin con contraseña fija (`admin1234`) | Riesgo de seguridad en producción | Cambiar antes del deploy |
-| `.env.example` con SQLite y el proyecto con MariaDB | Fricción en el onboarding | HU-49 |
+| `.env.example` con SQLite y el proyecto con MariaDB | Fricción en el onboarding; CI/seguridad resueltos en HU-49 | HU-49 |
+| Solicitudes cerradas no se reabren; no hay re-solicitud | El adoptante no puede volver a pedir tras un cierre | HU-46 |
+| Cupo de 3 sin bloqueo de concurrencia | Dos requests simultáneos podrían superar el cupo | HU-39/40 |
 
 ## 9. Fuera de alcance
 
@@ -146,3 +150,32 @@ No incluye: API pública, aplicación móvil, pagos, chat interno, multi-idioma,
 5. Entrada en el README y estado en BACKLOG/Jira.
 
 El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
+
+## 11. Anexo: módulos y servicios recientes (HU-50/51/37/38)
+
+### Catálogos de especie y raza (HU-50)
+
+* **Modelo:** `especies` (1) → `razas` (N). `publicaciones` referencia `especie_id` y `raza_id`; la FK compuesta impide mezclar una raza con otra especie. En SQLite (tests) esa FK no se puede agregar a una tabla existente y la regla queda en `PublicacionRequest`.
+* **Administración:** solo el admin; `Admin\EspecieController` y `Admin\RazaController` permiten crear, editar y activar/desactivar. No se borra lo que está en uso.
+* **Presentación:** selects dependientes con Alpine, sin endpoint extra; la lista de razas se filtra por la especie elegida.
+* **Datos viejos:** `CatalogoBackfill` traduce `Gaturro` → Gato/Mezcla, normaliza el sexo y convierte la edad a meses en la migración.
+
+### Baja y reactivación de cuentas (HU-34/51)
+
+* **Baja:** `BajaAdoptanteService` cancela solicitudes `pendiente`/`en_entrevista`, hace soft delete del perfil y del usuario en una transacción, y el controlador cierra la sesión. Lo usan `Adoptante\PerfilController` y el `ProfileController` de Breeze.
+* **Reactivación:** `ReactivarAdoptanteService` restaura `users.deleted_at` y `adoptantes.deleted_at`; no toca solicitudes ni adopciones.
+* **Accesos:** autoservicio en `/reactivar-cuenta` y admin en `/admin/adoptantes/baja`, con `onlyTrashed()`.
+* **Seguridad:** error genérico para no filtrar el email; `throttle:6,1` en el POST.
+
+### Baja de publicación (HU-37)
+
+* `BajaPublicacionService` cierra las solicitudes `pendiente`/`en_entrevista` con el motivo de la baja, marca la publicación `baja` y aplica soft delete en una sola transacción.
+* Lo usan el refugio (motivo elegido) y el admin (`Baja administrativa`). Las solicitudes ya resueltas no se modifican.
+* El panel del adoptante carga la publicación con `withTrashed()` y muestra «Publicación dada de baja»/«Sin foto» si ya no está visible.
+
+### Revertir adopción (HU-38)
+
+* `SolicitudRefugioController@revertir` cancela la adopción, devuelve la solicitud a `pendiente` y recalcula la publicación.
+* El estado es derivado: `activa` si hay menos de 3 solicitudes activas; `completa` si hay 3. Se bloquea la publicación con `lockForUpdate` para preparar HU-40.
+* Las solicitudes `cerrada` al aceptar no se reabren. Si otra adopción activa sigue vigente, el estado de la publicación no se toca.
+

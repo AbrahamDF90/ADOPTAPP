@@ -14,11 +14,11 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 2: Gestión de Refugios y Publicaciones
 *   **HU-09 ✅ (Alta Refugio):** Admin puede crear cuentas de refugios. (Controlador `Admin\RefugioController`).
 *   **HU-07 ✅ (Perfil Adoptante):** El adoptante puede editar su foto, alias, dirección y teléfono. (No puede editar DNI). *Ruta sugerida: `adoptante/perfil/edit`*.
-*   **HU-08 ✅ (Baja Adoptante):** El adoptante puede darse de baja (SoftDelete). Sus solicitudes pendientes se cancelan. Al volver a registrarse con el mismo DNI, recupera historial.
+*   **HU-08 ✅ (Baja Adoptante):** El adoptante puede darse de baja (soft delete en `users` y `adoptantes`). Sus solicitudes pendientes se cancelan y el historial (solicitudes y adopciones) se conserva. El DNI y el email no se liberan: no se puede volver a registrar con los mismos datos. *Corregido por HU-34.*
 *   **HU-10 ✅ (Editar/Bloquear Refugio):** Admin puede editar datos del refugio o bloquearlo (si se bloquea, sus publicaciones pasan a estado "baja").
 *   **HU-11 ✅ (Crear Publicación):** Refugio sube foto de mascota...create`*.
 *   **HU-12 ✅ (Editar Publicación):** Refugio edita foto o datos de su publicación.
-*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció).
+*   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció). *Corregido por HU-37: cierra las solicitudes activas.*
 *   **HU-14 ✅ (Listado Público):** Visitantes ven publicaciones `activas`. Paginación de 12.
 *   **HU-15 ✅ (Detalle Público):** Visitante ve detalle. Botón "Solicitar adopción" (solo adoptantes logueados).
 
@@ -30,7 +30,7 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 4: Flujo de Adopción y Notificaciones
 *   **HU-19 ✅ (Gestionar Solicitudes Refugio):** Refugio ve las solicitudes de sus publicaciones. Ve ficha completa del adoptante.
 *   **HU-20 ✅ (Aceptar Solicitud):** Refugio acepta. Publicación pasa a `adoptada`. Otras 2 se cierran. Crea registro en tabla `adopciones`.
-*   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. Publicación vuelve a `completa`.
+*   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. La publicación se recalcula a `activa` (o `completa` si mantiene 3 activas). *Corregido por HU-38.*
 *   **HU-22 ✅ (Estado Post-Adopción):** Refugio marca estado de mascota (fallecida, robada, etc.).
 *   **HU-23 ✅ (Notificar Refugio):** Aviso in-app cuando hay nueva solicitud.
 *   **HU-24 ✅ (Notificar Adoptante):** Aviso in-app cuando aceptan o rechazan su solicitud.
@@ -38,7 +38,7 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 5 y 6: Panel Admin y Cierre
 *   **HU-25 ✅ (Purga Notificaciones):** Admin borra notificaciones de más de 90 días.
 *   **HU-26 ✅ (Ver Usuarios Admin):** Admin ve listado de adoptantes y refugios.
-*   **HU-27 ✅ (Ver Publicaciones Admin):** Admin supervisa publicaciones activas y dadas de baja. Puede restaurarlas usando SoftDeletes.
+*   **HU-27 ✅ (Ver Publicaciones Admin):** Admin supervisa publicaciones activas y dadas de baja. Puede restaurarlas usando SoftDeletes. *Corregido por HU-35.*
 *   **HU-28 ✅ (Estadísticas):** Dashboards con métricas para Admin y Refugio.
 *   **HU-29 ⏳ (Documentación Final):** Manual de usuario, UML, Gantt, etc.
 *   **HU-30 ⏳ (Deploy Final):** Puesta en producción y pruebas finales.
@@ -47,3 +47,14 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-31 ✅ (CI/CD - Calidad):** Configurado pipeline con GitHub Actions. El CI corre automáticamente en cada PR, bloqueando la fusión si algún test de Pest falla o si los tests que consultan la BD no usan el trait `RefreshDatabase`.
 *   **HU-32 ✅ (PR Review):** Agregadas nuevas historias de usuario (3) en el PR y revisión de código sugerida.
 *   **HU-33 ✅ (Refactoring - Mocks):** Implementación de Mocks en los test de controller para evitar el uso de factories.
+
+## 🧰 Mantenimiento
+*   **HU-49 ✅ (CI/CD, PHP 8.5, Node 22 y dependencias):** CI con PHP 8.5, Node 22, `npm ci`, `actions/checkout@v5`, `gd`/`exif` y `composer audit --locked`; Laravel 13.44.1 y Symfony 8.2.0 sin advisories. Deuda: la VM local sigue en PHP 8.4.28, falta subirla a 8.5.
+
+## 🏃‍♂️ Sprint 7: Correcciones post-auditoría
+*   **HU-50 ✅ (Catálogos de tipo y raza):** `especies` y `razas` administradas por el admin; la publicación usa `especie_id`/`raza_id` con validación de pertenencia, la raza es obligatoria, la edad se guarda en meses (la UI acepta 1–11 meses o 1–10 años), el tamaño es Pequeño/Mediano/Grande y la foto es única, validada y optimizada a 1600 px WebP. Backfill de `Gaturro` → Gato/Mezcla y eliminación de `especie`/`edad_aproximada`.
+*   **HU-35 ✅ (Panel admin de publicaciones):** `/admin/publicaciones` deja de dar 500; lista activas y dadas de baja, la baja administrativa guarda motivo y soft delete, y restaurar una `baja` la deja `activa` (una `adoptada` conserva su estado).
+
+*   **HU-51 ✅ (Reactivación e historial):** la cuenta de adoptante se reactiva desde el login o desde el admin; se restauran usuario y perfil, se conservan las solicitudes canceladas y las adopciones, y las dos bajas usan `BajaAdoptanteService`.
+*   **HU-37 ✅ (Baja de publicación cierra solicitudes):** las solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja, dentro de una transacción; las resueltas no se tocan.
+*   **HU-38 ✅ (Revertir adopción deja la mascota disponible):** el estado se recalcula desde las solicitudes activas (`activa`/`completa`), con `lockForUpdate`; la publicación vuelve a la galería y otro adoptante puede solicitar.

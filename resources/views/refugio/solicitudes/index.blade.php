@@ -38,7 +38,7 @@
                         <tbody class="bg-white divide-y divide-gray-200">
                             @foreach($solicitudes as $solicitud)
                                 <tr>
-                                    <td class="px-4 md:px-6 py-4">{{ $solicitud->publicacion->especie }} ({{ $solicitud->publicacion->sexo }})</td>
+                                    <td class="px-4 md:px-6 py-4">{{ $solicitud->publicacion->especieNombre() }} ({{ $solicitud->publicacion->sexoLegible() }})</td>
                                     <td class="px-4 md:px-6 py-4">{{ $solicitud->adoptante->alias ?? $solicitud->adoptante->user->name }}</td>
                                     <td class="px-4 md:px-6 py-4">
                                         <span class="px-2 py-1 rounded text-xs font-semibold
