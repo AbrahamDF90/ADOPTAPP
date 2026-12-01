@@ -65,10 +65,13 @@ class PerfilController extends Controller
      * Da de baja la cuenta del adoptante (SoftDelete).
      *
      * Patrones de Diseño:
-     * 1. SoftDeletes: Se usa el borrado lógico para no perder el historial de adopciones.
-     * 2. Transaction Script: Se usa DB::transaction para cancelar las solicitudes y borrar la cuenta de forma atómica.
+     * 1. SoftDeletes: Se usa el borrado lógico en `users` y `adoptantes` para no perder
+     *    el historial (solicitudes y adopciones). Las FKs en cascada no se disparan.
+     * 2. Transaction Script: Se usa DB::transaction para cancelar las solicitudes y
+     *    dar de baja el perfil y la cuenta de forma atómica.
      *
-     * Regla de Negocio: Al darse de baja, todas sus solicitudes pendientes o en entrevista se cancelan.
+     * Regla de Negocio: Al darse de baja, todas sus solicitudes pendientes o en entrevista
+     * se cancelan. El email y el DNI no se liberan: una persona = una cuenta.
      */
     public function destroy(Request $request)
     {
@@ -86,12 +89,15 @@ class PerfilController extends Controller
                     'motivo_cierre' => 'Cuenta del adoptante dada de baja.',
                 ]);
 
-            // 3. Borrar lógicamente el perfil de adoptante y el usuario
+            // 3. Borrar lógicamente el perfil de adoptante y el usuario.
+            //    Con SoftDeletes el modelo sigue existiendo para Eloquent y
+            //    el logout posterior no reinserta la fila.
             $adoptante->delete(); // SoftDelete en tabla adoptantes
             $user->delete();      // SoftDelete en tabla users
         });
 
-        // 4. Cerrar sesión y redirigir
+        // 4. Cerrar sesión después de la transacción: si la baja falla, la
+        //    sesión sigue abierta y el usuario puede reintentar.
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

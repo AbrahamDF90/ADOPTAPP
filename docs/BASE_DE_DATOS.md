@@ -1,6 +1,6 @@
 # Esquema de Base de Datos (MariaDB)
 
-El sistema utiliza **SoftDeletes** (borrado lógico) en las tablas que requieren historial (`users`, `adoptantes`, `refugios`, `publicaciones`, `solicitudes`).
+El sistema utiliza **SoftDeletes** (borrado lógico) en las tablas que requieren historial (`users`, `adoptantes`, `refugios`, `publicaciones`, `solicitudes`). Una cuenta dada de baja conserva su fila y su historial; el email y el DNI no se liberan (HU-34).
 
 ## 1. Tabla `users` (Credenciales)
 * `id`, `name`, `email`, `password`, `role` (enum: admin, refugio, adoptante).

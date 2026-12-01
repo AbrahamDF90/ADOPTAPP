@@ -198,17 +198,24 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 3. **Storage Pattern:** Abstracción del manejo de archivos.
 4. **Route Model Binding:** Inyección automática de la `Publicacion` desde la URL.
 
-### HU-08: Baja de Cuenta del Adoptante
+### HU-08: Baja de Cuenta del Adoptante (corregida por HU-34)
 **Solución Implementada:**
 * Se agregó el método `destroy` al `Adoptante\PerfilController` para procesar la baja del usuario.
 * **Transaction Script:** Se utilizó `DB::transaction` para garantizar la atomicidad del proceso: se cancelan las solicitudes activas del adoptante y luego se borra lógicamente su perfil y su cuenta de usuario.
-* **SoftDeletes:** Se implementó el borrado lógico en los modelos `User` y `Adoptante` para no perder el historial de adopciones. Si el usuario se vuelve a registrar con el mismo DNI, el sistema podrá recuperar su historial previo.
+* **SoftDeletes:** Se implementó el borrado lógico en los modelos `User` y `Adoptante` para no perder el historial de adopciones. La cuenta no se «recupera» automáticamente: el DNI y el email no se liberan y un nuevo registro con esos datos se rechaza.
 * **Seguridad:** Se cerró la sesión del usuario (`Auth::logout()`) y se invalidó la sesión tras la baja.
 
 **Patrones de Diseño:**
 1. **SoftDeletes:** Trait de Laravel para borrado lógico.
 2. **Transaction Script:** Uso de `DB::transaction` para asegurar la integridad de los datos.
 3. **MVC:** Lógica en el Controlador y botón de acción en la Vista.
+
+### HU-34 — Baja de cuenta sin pérdida de historial
+- **Qué:** la baja del adoptante ahora es lógica en `users` y `adoptantes`; las solicitudes activas pasan a `cancelada` y las adopciones se conservan. La cuenta no puede volver a iniciar sesión ni registrar el mismo DNI/email.
+- **Patrón:** SoftDeletes + Transaction Script en `Adoptante\PerfilController@destroy`; logout después de la transacción.
+- **Archivos:** `app/Models/User.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `database/migrations/2026_11_30_000000_add_soft_deletes_to_users_table.php`, `tests/Feature/BajaAdoptanteTest.php`.
+- **Deuda:** la baja genérica de Breeze (`ProfileController@destroy`) solo hace soft delete del usuario; unificar con el flujo del adoptante y habilitar la consulta del historial en el panel admin (HU-48).
+- **Probar:** darse de baja desde `mi-perfil/perfil`, verificar que no se puede volver a entrar y que la solicitud quedó cancelada; correr `php artisan test --filter=BajaAdoptante`.
 
 ### HU-17: Cancelar Solicitud de Adopción
 **Solución Implementada:**
