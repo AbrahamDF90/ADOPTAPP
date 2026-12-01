@@ -89,7 +89,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 
 **HU-21: Revertir Adopción**
 *   Validación de existencia de adopción `activa`.
-*   **Transaction Script:** Cancela la adopción (`estado_adopcion='cancelada'`), devuelve la solicitud a `pendiente` y **recalcula** la publicación: `activa` si hay menos de 3 solicitudes activas, `completa` si ya hay 3.
+*   **Transaction Script:** Cancela la adopción (`estado_adopcion='cancelada'`), devuelve la publicación a `completa` y la solicitud a `pendiente`.
 
 **HU-22: Estado Post-Adopción de la Mascota**
 *   Controlador `Refugio\AdopcionController@updateEstado`.
@@ -290,10 +290,3 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Services/BajaPublicacionService.php`, `app/Http/Controllers/Refugio/PublicacionController.php`, `app/Http/Controllers/Admin/PublicacionController.php`, `app/Http/Controllers/Adoptante/DashboardController.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/BajaPublicacionTest.php`.
 - **Deuda:** la publicación se puede restaurar (HU-35), pero las solicitudes cerradas no se reabren; volver a solicitar tras una cancelación/cierre queda para HU-46.
 - **Probar:** dar de baja una publicación con solicitudes pendientes y verificar que pasan a `cerrada`; abrir el panel del adoptante y ver que ya no dice «Pendiente». Correr `php artisan test --filter='BajaPublicacionTest|PublicacionesAdminTest'`.
-
-### HU-38 — Revertir adopción deja la mascota disponible
-- **Qué:** al revertir una adopción, la publicación vuelve a `activa` (visible en la galería y con cupo) en lugar de quedar en `completa` sin solicitudes activas. Si ya hay 3 activas queda `completa`. Las solicitudes cerradas al aceptar no se reabren y, si otra adopción activa sigue vigente, no se toca el estado.
-- **Patrón:** Transaction Script + estado derivado + `lockForUpdate` en la publicación; el estado se recalcula contando solicitudes `pendiente`/`en_entrevista`, no se fija a mano.
-- **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `tests/Feature/RevertirAdopcionTest.php`.
-- **Deuda:** las solicitudes `cerrada` no se reabren; volver a solicitar después de un cierre queda para HU-46. Extraer `RevertirAdopcionService` para bajar el controlador de 50 líneas queda para HU-48.
-- **Probar:** aceptar una solicitud, revertir la adopción y verificar que la publicación aparece en la galería, su detalle responde 200 y otro adoptante puede solicitar. Correr `php artisan test --filter=RevertirAdopcionTest`.

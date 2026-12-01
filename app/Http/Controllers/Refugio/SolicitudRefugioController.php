@@ -138,9 +138,8 @@ class SolicitudRefugioController extends Controller
      *  2. Valida que exista una adopción activa para esa solicitud.
      *  3. Dentro de una transacción:
      *     - Marca la adopción como 'cancelada' con motivo.
+     *     - Devuelve la publicación a 'completa'.
      *     - Devuelve la solicitud a 'pendiente'.
-     *     - Recalcula la publicación: 'activa' si hay menos de 3 solicitudes
-     *       activas, 'completa' si ya hay 3. El estado es derivado, no se fija a mano.
      *
      * Patrón de diseño: Transaction Script (DB::transaction) + MVC + Active Record.
      *
@@ -178,34 +177,15 @@ class SolicitudRefugioController extends Controller
                 'motivo_cancelacion' => 'Adopción no concretada.',
             ]);
 
-            // 2. La solicitud vuelve a 'pendiente' antes de contar el cupo.
+            // 2. La publicación vuelve a estar 'completa'.
+            $solicitud->publicacion->update(['estado' => 'completa']);
+
+            // 3. La solicitud vuelve a 'pendiente'.
             $solicitud->update(['estado' => 'pendiente']);
-
-            // 3. Bloquear la publicación y recalcular su estado desde las
-            //    solicitudes activas. No se reabren las solicitudes cerradas
-            //    al aceptar: eso es una decisión de negocio, no un bug.
-            $publicacion = $solicitud->publicacion()->lockForUpdate()->first();
-
-            $otraAdopcionActiva = Adopcion::where('publicacion_id', $publicacion->id)
-                ->where('id', '!=', $adopcion->id)
-                ->where('estado_adopcion', 'activa')
-                ->exists();
-
-            if ($otraAdopcionActiva) {
-                return; // caso anómalo: la publicación sigue adoptada por otra
-            }
-
-            $activas = $publicacion->solicitudes()
-                ->whereIn('estado', ['pendiente', 'en_entrevista'])
-                ->count();
-
-            $publicacion->update([
-                'estado' => $activas >= 3 ? 'completa' : 'activa',
-            ]);
         });
 
         return redirect()
             ->route('refugio.solicitudes.index')
-            ->with('success', 'Adopción revertida. La publicación volvió a estar disponible.');
+            ->with('success', 'Adopción revertida. La publicación volvió a estado "completa".');
     }
 }
