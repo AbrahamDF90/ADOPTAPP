@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="mb-4">
-        <h2 class="text-lg font-semibold text-gray-900">Reactivar mi cuenta</h2>
+        <h1 class="text-2xl font-bold text-gray-900">Reactivar mi cuenta</h1>
         <p class="text-sm text-gray-600 mt-1">
             Si diste de baja tu cuenta de adoptante, ingresá tu email y contraseña.
             Tu historial de adopciones se conserva; las solicitudes que estaban activas
@@ -15,13 +15,13 @@
 
         <div>
             <x-input-label for="email" value="Email" />
-            <x-password-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
+            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         <div class="mt-4">
             <x-input-label for="password" value="Contraseña" />
-            <x-text-input id="password" class="block mt-1 w-full"  name="password" required autocomplete="current-password" />
+            <x-password-input id="password" name="password" class="block mt-1 w-full" required autocomplete="current-password" />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
