@@ -1,4 +1,6 @@
 <x-guest-layout>
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Restablecer contraseña</h1>
+
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 
@@ -8,31 +10,27 @@
         <!-- Email Address -->
         <div>
             <x-input-label for="email" :value="__('Email')" />
-            <x-password-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
+            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         <!-- Password -->
         <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full"  name="password" required autocomplete="new-password" />
+            <x-input-label for="password" :value="__('Contraseña')" />
+            <x-password-input id="password" name="password" class="block mt-1 w-full" required autocomplete="new-password" />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <!-- Confirm Password -->
         <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-password-input id="password_confirmation" class="block mt-1 w-full"
-                                
-                                name="password_confirmation" required autocomplete="new-password" />
-
+            <x-input-label for="password_confirmation" :value="__('Repetir contraseña')" />
+            <x-password-input id="password_confirmation" name="password_confirmation" class="block mt-1 w-full" required autocomplete="new-password" />
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
         <div class="flex items-center justify-end mt-4">
             <x-primary-button>
-                {{ __('Reset Password') }}
+                {{ __('Restablecer') }}
             </x-primary-button>
         </div>
     </form>

@@ -8,7 +8,7 @@
 - **Servidor:** `PHP_INI_SCAN_DIR="/etc/php/8.4/cli/conf.d:/tmp/dsh-adoptapp-php" php artisan serve --host=127.0.0.1 --port=8000`
 - **Base real:** MariaDB `adoptapp_db`. Los tests usan SQLite `:memory:` (no tocan MariaDB).
 - **Credenciales:**
-  - Admin: `admin@adoptapp.com` / `admin1234` (también `admin2@adoptapp.com` / `admin1234`).
+  - Admin: `sixtoservian@gmail.com` / `Admin1234` (local). El seeder crea `admin1@adoptapp.com` / `admin1234` ya verificado.
   - Refugio: crear uno nuevo desde el admin con una clave conocida (recomendado `refugio1234`).
   - Adoptante: registrar uno nuevo (DNI `12345678`, teléfono `1122334455`, dirección `Calle Falsa 123`, foto).
 - **Verificación de email (local):** el mail no se envía; el enlace queda en `storage/logs/laravel.log`. Sin verificar, el adoptante entra al panel pero no puede enviar solicitudes.
