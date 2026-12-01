@@ -2,7 +2,7 @@
     $edad = $publicacion->edadParaFormulario();
     $unidadSeleccionada = old('edad_unidad', $edad['unidad']);
     $valorSeleccionado = old('edad_valor', $edad['valor']);
-    $especieSeleccionada = old('especie_id', $publicacion->especie_id);
+    $especieSeleccionada = old('especie_id', $publicacion->raza?->especie_id);
     $razaSeleccionada = old('raza_id', $publicacion->raza_id);
 @endphp
 

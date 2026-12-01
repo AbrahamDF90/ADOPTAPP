@@ -25,7 +25,7 @@ class PublicacionController extends Controller
      */
     public function index()
     {
-        $publicaciones = Publicacion::with(['refugio', 'especie', 'raza'])
+        $publicaciones = Publicacion::with(['refugio', 'raza.especie'])
             ->withTrashed()
             ->orderBy('created_at', 'desc')
             ->paginate(15);

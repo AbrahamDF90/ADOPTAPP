@@ -31,7 +31,7 @@ class DashboardController extends Controller
         $solicitudes = $adoptante->solicitudes()
             ->with([
                 'publicacion' => fn ($query) => $query->withTrashed(),
-                'publicacion.especie',
+                'publicacion.raza.especie',
                 'publicacion.raza',
             ])
             ->orderBy('created_at', 'desc')
