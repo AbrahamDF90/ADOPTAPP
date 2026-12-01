@@ -47,3 +47,6 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-31 ✅ (CI/CD - Calidad):** Configurado pipeline con GitHub Actions. El CI corre automáticamente en cada PR, bloqueando la fusión si algún test de Pest falla o si los tests que consultan la BD no usan el trait `RefreshDatabase`.
 *   **HU-32 ✅ (PR Review):** Agregadas nuevas historias de usuario (3) en el PR y revisión de código sugerida.
 *   **HU-33 ✅ (Refactoring - Mocks):** Implementación de Mocks en los test de controller para evitar el uso de factories.
+
+## 🏃‍♂️ Sprint 7: Correcciones post-auditoría
+*   **HU-50 ✅ (Catálogos de tipo y raza):** `especies` y `razas` administradas por el admin; la publicación usa `especie_id`/`raza_id` con validación de pertenencia, la raza es obligatoria, la edad se guarda en meses (la UI acepta 1–11 meses o 1–10 años), el tamaño es Pequeño/Mediano/Grande y la foto es única, validada y optimizada a 1600 px WebP. Backfill de `Gaturro` → Gato/Mezcla y eliminación de `especie`/`edad_aproximada`.

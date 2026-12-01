@@ -52,10 +52,11 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 **HU-11: Crear Publicación (Refugio)**
 *   El refugio puede subir una foto y datos de la mascota.
 *   **Storage Pattern:** Uso de `store('publicaciones', 'public')` para guardar la imagen en el disco.
+*   **HU-50:** el tipo de animal y la raza se eligen del catálogo; la edad se carga como valor + unidad (meses o años).
 
 **HU-14: Galería Pública de Mascotas**
 *   Se creó el `HomeController` para manejar la página de inicio.
-*   **Eager Loading:** `with('refugio')` para optimizar el rendimiento (evita el problema N+1).
+*   **Eager Loading:** `with(['refugio', 'especie', 'raza'])` para optimizar el rendimiento (evita el problema N+1).
 *   **Paginación Nativa:** 12 ítems por página.
 *   La vista se maquetó con **Tailwind CSS** usando CSS Grid (`grid-cols-1 md:grid-cols-4`).
 
@@ -250,3 +251,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 **Patrones de Diseño:**
 1. **Transaction Script:** Para coordinar la actualización del refugio y sus publicaciones.
 2. **Active Record:** Uso de `update()` sobre el modelo `Refugio` y su relación `publicaciones()`.
+
+### HU-50: Catálogos de tipo de animal y raza (Admin)
+- **Qué:** el tipo de animal y la raza dejaron de ser texto libre. El admin administra `especies` y `razas` (crear, editar, activar/desactivar); el refugio elige ambos con un select dependiente y la raza es obligatoria. La edad se carga como valor + unidad (meses 1–11 o años 1–10) y se guarda en `edad_meses`; el tamaño es Pequeño/Mediano/Grande. La foto es única, se valida y se optimiza a 1600 px WebP.
+- **Patrón:** Active Record + catálogo con FK; `PublicacionRequest` (FormRequest) valida la pertenencia raza → especie, edad, tamaño y foto; `CatalogoBackfill` y `FotoPublicacionService` (Service Layer) mapean los datos viejos y optimizan la imagen; Alpine para el select dependiente.
+- **Archivos:** `app/Models/Especie.php`, `app/Models/Raza.php`, `app/Http/Requests/PublicacionRequest.php`, `app/Http/Controllers/Admin/EspecieController.php` y `RazaController.php`, `database/migrations/2026_11_30_010000_create_especies_table.php` (y las tres siguientes).
+- **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). Queda para HU-35 el listado admin de publicaciones y para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
+- **Probar:** entrar como admin a `/admin/especies` y `/admin/razas`, crear una raza para Gato, publicar como refugio eligiendo Gato + Carey, tamaño Mediano, edad 3 meses y una foto JPG/PNG/WebP de hasta 10 MB; probar Perro + Carey, una edad de 12 meses o 11 años, un tamaño inválido y un PDF como foto (todos deben fallar). Correr `php artisan test --filter='PublicacionTest|CatalogoTest'`.

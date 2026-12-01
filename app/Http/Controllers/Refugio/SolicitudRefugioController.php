@@ -32,7 +32,7 @@ class SolicitudRefugioController extends Controller
 
         $refugio = Auth::user()->refugio;
 
-        $query = Solicitud::with(['publicacion', 'adoptante.user'])
+        $query = Solicitud::with(['publicacion.especie', 'publicacion.raza', 'adoptante.user'])
             ->whereHas('publicacion', function ($q) use ($refugio) {
                 $q->where('refugio_id', $refugio->id);
             });
@@ -57,7 +57,7 @@ class SolicitudRefugioController extends Controller
             abort(403, 'No tienes permiso para ver esta solicitud.');
         }
 
-        $solicitud->load(['publicacion', 'adoptante.user']);
+        $solicitud->load(['publicacion.especie', 'publicacion.raza', 'adoptante.user']);
 
         return view('refugio.solicitudes.show', compact('solicitud'));
     }

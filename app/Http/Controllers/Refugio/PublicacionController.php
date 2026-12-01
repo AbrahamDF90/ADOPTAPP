@@ -3,109 +3,84 @@
 namespace App\Http\Controllers\Refugio;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PublicacionRequest;
+use App\Models\Especie;
 use App\Models\Publicacion;
+use App\Models\Raza;
+use App\Services\FotoPublicacionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class PublicacionController extends Controller
 {
+    public function __construct(private FotoPublicacionService $fotos) {}
+
     /**
      * Muestra el formulario para subir una nueva mascota.
-     * Patrón: MVC (Retorna la vista al usuario).
+     *
+     * Patrón: MVC. Los catálogos activos se pasan a la vista para los
+     * selects dependientes de especie y raza (HU-50).
      */
-    public function create()
+    public function create(): View
     {
-        return view('refugio.publicaciones.create');
+        return view('refugio.publicaciones.create', $this->datosFormulario(new Publicacion));
     }
 
     /**
-     * Guarda la publicación en la base de datos.
-     * Patrón: Active Record (Uso de Eloquent).
+     * Guarda la publicación con especie/raza del catálogo y edad en meses.
      *
-     * @return RedirectResponse
+     * Patrón: Active Record. La validación de pertenencia raza → especie
+     * vive en `PublicacionRequest`.
      */
-    public function store(Request $request)
+    public function store(PublicacionRequest $request): RedirectResponse
     {
-        // 1. Validación de datos (Escalabilidad y Seguridad)
-        $request->validate([
-            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'], // Máx 2MB
-            'especie' => ['required', 'string', 'max:50'],
-            'sexo' => ['required', 'string', 'max:20'],
-            'edad_aproximada' => ['required', 'string', 'max:50'],
-        ]);
+        $rutaFoto = $this->fotos->guardar($request->file('foto'));
 
-        // 2. Guardamos la foto en el disco (storage/app/public/publicaciones)
-        $rutaFoto = $request->file('foto')->store('publicaciones', 'public');
-
-        // 3. Creamos el registro en la base de datos
         Publicacion::create([
-            // Obtenemos el ID del refugio del usuario logueado
             'refugio_id' => auth()->user()->refugio->id,
             'foto' => $rutaFoto,
-            'especie' => $request->especie,
-            'sexo' => $request->sexo,
-            'edad_aproximada' => $request->edad_aproximada,
-            'estado' => 'activa', // Estado por defecto
+            'especie_id' => $request->input('especie_id'),
+            'raza_id' => $request->input('raza_id'),
+            'sexo' => $request->input('sexo'),
+            'tamano' => $request->input('tamano'),
+            'edad_meses' => $request->edadEnMeses(),
+            'estado' => 'activa',
         ]);
 
-        // 4. Redirigimos al panel del refugio (lo crearemos después)
         return redirect()->route('refugio.dashboard')->with('success', 'Mascota publicada con éxito.');
     }
 
     /**
-     * Muestra el formulario para editar una publicación existente.
-     *
-     * Patrón: MVC (Retorna la vista).
-     * Seguridad: Validación de pertenencia (el refugio solo edita sus propias mascotas).
+     * Muestra el formulario de edición de una publicación propia.
      */
-    public function edit(Publicacion $publicacion)
+    public function edit(Publicacion $publicacion): View
     {
-        // Verificamos que la publicación pertenezca al refugio logueado
-        if ($publicacion->refugio_id !== auth()->user()->refugio->id) {
-            abort(403, 'No tenés permiso para editar esta publicación.');
-        }
+        $this->autorizarPertenencia($publicacion);
 
-        return view('refugio.publicaciones.edit', compact('publicacion'));
+        return view('refugio.publicaciones.edit', $this->datosFormulario($publicacion));
     }
 
     /**
-     * Actualiza los datos de la publicación en la base de datos.
+     * Actualiza los datos de la publicación.
      *
-     * Patrones: Active Record y Storage Pattern (para la foto).
-     * Regla de Negocio: La foto es opcional al editar. Si no se sube una nueva, se mantiene la anterior.
+     * Patrones: Active Record y Storage Pattern (la foto es opcional).
      */
-    public function update(Request $request, Publicacion $publicacion)
+    public function update(PublicacionRequest $request, Publicacion $publicacion): RedirectResponse
     {
-        // Validación de pertenencia
-        if ($publicacion->refugio_id !== auth()->user()->refugio->id) {
-            abort(403, 'No tenés permiso para editar esta publicación.');
-        }
+        $this->autorizarPertenencia($publicacion);
 
-        // Validación de datos (la foto es 'nullable' porque no es obligatorio cambiarla)
-        $request->validate([
-            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
-            'especie' => ['required', 'string', 'max:50'],
-            'sexo' => ['required', 'string', 'max:20'],
-            'edad_aproximada' => ['required', 'string', 'max:50'],
-        ]);
-
-        // Si se subió una nueva foto, reemplazamos la anterior
         if ($request->hasFile('foto')) {
-            // Borramos la foto vieja del disco
-            if ($publicacion->foto && Storage::disk('public')->exists($publicacion->foto)) {
-                Storage::disk('public')->delete($publicacion->foto);
-            }
-            // Guardamos la nueva
-            $rutaFoto = $request->file('foto')->store('publicaciones', 'public');
-            $publicacion->foto = $rutaFoto;
+            $publicacion->foto = $this->fotos->guardar($request->file('foto'), $publicacion->foto);
         }
 
-        // Actualizamos los datos (Active Record)
-        $publicacion->especie = $request->especie;
-        $publicacion->sexo = $request->sexo;
-        $publicacion->edad_aproximada = $request->edad_aproximada;
-        $publicacion->save();
+        $publicacion->fill([
+            'especie_id' => $request->input('especie_id'),
+            'raza_id' => $request->input('raza_id'),
+            'sexo' => $request->input('sexo'),
+            'tamano' => $request->input('tamano'),
+            'edad_meses' => $request->edadEnMeses(),
+        ])->save();
 
         return redirect()->route('refugio.dashboard')->with('success', 'Publicación actualizada correctamente.');
     }
@@ -113,31 +88,59 @@ class PublicacionController extends Controller
     /**
      * Da de baja lógica (SoftDelete) una publicación del refugio.
      *
-     * Patrones: Active Record y SoftDeletes.
-     * Seguridad: Validación de pertenencia (el refugio solo borra sus mascotas).
-     * Regla de Negocio: La mascota no se borra de la base de datos, solo se marca como eliminada.
+     * Patrón: SoftDeletes. HU-37 cerrará las solicitudes activas.
      */
-    public function destroy(Request $request, Publicacion $publicacion)
+    public function destroy(Request $request, Publicacion $publicacion): RedirectResponse
     {
-        // Validación de pertenencia
-        if ($publicacion->refugio_id !== auth()->user()->refugio->id) {
-            abort(403, 'No tenés permiso para dar de baja esta publicación.');
-        }
+        $this->autorizarPertenencia($publicacion);
 
-        // Validación del motivo (requerido para saber por qué se dio de baja)
         $request->validate([
             'motivo_baja' => ['required', 'string', 'max:255'],
         ]);
 
-        // Actualizamos el estado y guardamos el motivo antes de borrar
         $publicacion->update([
             'estado' => 'baja',
             'motivo_baja' => $request->motivo_baja,
         ]);
 
-        // Aplicamos el SoftDelete (borrado lógico)
         $publicacion->delete();
 
         return redirect()->route('refugio.dashboard')->with('success', 'Publicación dada de baja correctamente.');
+    }
+
+    private function autorizarPertenencia(Publicacion $publicacion): void
+    {
+        if ($publicacion->refugio_id !== auth()->user()->refugio->id) {
+            abort(403, 'No tenés permiso para editar esta publicación.');
+        }
+    }
+
+    /**
+     * Catálogos para el formulario.
+     *
+     * Si la publicación ya tiene una especie/raza inactiva, se incluye al
+     * final para que el refugio pueda conservarla al editar otro campo.
+     *
+     * @return array<string, mixed>
+     */
+    private function datosFormulario(Publicacion $publicacion): array
+    {
+        $especies = Especie::activas()->orderBy('nombre')->get();
+
+        if ($publicacion->exists && $publicacion->especie && ! $especies->contains('id', $publicacion->especie_id)) {
+            $especies->push($publicacion->especie);
+        }
+
+        $razas = Raza::with('especie')
+            ->where('activo', true)
+            ->whereIn('especie_id', $especies->pluck('id'))
+            ->orderBy('nombre')
+            ->get();
+
+        if ($publicacion->exists && $publicacion->raza && ! $razas->contains('id', $publicacion->raza_id)) {
+            $razas->push($publicacion->raza);
+        }
+
+        return compact('publicacion', 'especies', 'razas');
     }
 }
