@@ -36,7 +36,7 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 * `sexo`: `macho`, `hembra` o `desconocido` (validado con `Rule::in`).
 * `tamano`: `pequeno`, `mediano` o `grande` (validado; nullable solo en publicaciones viejas).
 * `edad_meses` (`smallint unsigned`): la UI pide **valor + unidad** (meses 1–11 o años 1–10) y el backend guarda el total en meses. `NULL` = edad no informada.
-* `estado`: `activa`, `completa`, `adoptada`, `baja`.
+* `estado`: `activa`, `completa`, `adoptada`, `baja`. Al revertir una adopción se recalcula `activa`/`completa` desde las solicitudes activas (HU-38).
 * `motivo_baja` (texto), `created_at`, `updated_at`, `deleted_at`.
 
 **Índices:** `(especie_id, estado)`, `raza_id`, `deleted_at` (por el soft delete). La FK compuesta usa el índice de `raza_id`/`(raza_id, especie_id)`.

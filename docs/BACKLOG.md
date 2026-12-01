@@ -30,7 +30,7 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 4: Flujo de Adopción y Notificaciones
 *   **HU-19 ✅ (Gestionar Solicitudes Refugio):** Refugio ve las solicitudes de sus publicaciones. Ve ficha completa del adoptante.
 *   **HU-20 ✅ (Aceptar Solicitud):** Refugio acepta. Publicación pasa a `adoptada`. Otras 2 se cierran. Crea registro en tabla `adopciones`.
-*   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. Publicación vuelve a `completa`.
+*   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. La publicación se recalcula a `activa` (o `completa` si mantiene 3 activas). *Corregido por HU-38.*
 *   **HU-22 ✅ (Estado Post-Adopción):** Refugio marca estado de mascota (fallecida, robada, etc.).
 *   **HU-23 ✅ (Notificar Refugio):** Aviso in-app cuando hay nueva solicitud.
 *   **HU-24 ✅ (Notificar Adoptante):** Aviso in-app cuando aceptan o rechazan su solicitud.
@@ -57,3 +57,4 @@ Este documento es la hoja de ruta del proyecto.
 
 *   **HU-51 ✅ (Reactivación e historial):** la cuenta de adoptante se reactiva desde el login o desde el admin; se restauran usuario y perfil, se conservan las solicitudes canceladas y las adopciones, y las dos bajas usan `BajaAdoptanteService`.
 *   **HU-37 ✅ (Baja de publicación cierra solicitudes):** las solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja, dentro de una transacción; las resueltas no se tocan.
+*   **HU-38 ✅ (Revertir adopción deja la mascota disponible):** el estado se recalcula desde las solicitudes activas (`activa`/`completa`), con `lockForUpdate`; la publicación vuelve a la galería y otro adoptante puede solicitar.

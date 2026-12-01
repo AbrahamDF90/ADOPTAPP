@@ -45,3 +45,9 @@ Todo código nuevo debe alinearse a estos patrones:
 * `BajaPublicacionService` cierra las solicitudes `pendiente`/`en_entrevista` con el motivo de la baja, marca la publicación `baja` y aplica soft delete en una sola transacción.
 * Lo usan el refugio (motivo elegido) y el admin (`Baja administrativa`). Las solicitudes ya resueltas no se modifican.
 * El panel del adoptante carga la publicación con `withTrashed()` y muestra «Publicación dada de baja»/«Sin foto» si ya no está visible.
+
+## 8. Revertir adopción (HU-38)
+
+* `SolicitudRefugioController@revertir` cancela la adopción, devuelve la solicitud a `pendiente` y recalcula la publicación.
+* El estado es derivado: `activa` si hay menos de 3 solicitudes `pendiente`/`en_entrevista`; `completa` si hay 3. Se bloquea la publicación con `lockForUpdate` para preparar HU-40.
+* Las solicitudes `cerrada` al aceptar no se reabren. Si otra adopción activa sigue vigente, el estado de la publicación no se toca.
