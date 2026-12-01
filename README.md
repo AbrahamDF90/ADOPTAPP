@@ -3,8 +3,8 @@
 Este proyecto es una plataforma web diseñada para centralizar la adopción de mascotas, conectando refugios con potenciales adoptantes mediante un proceso transparente y controlado.
 
 ## 🛠️ Stack Tecnológico
-*   **Backend:** Laravel 13 (PHP 8.4.27)
-*   **Frontend:** Blade + Tailwind CSS + Vite
+*   **Backend:** Laravel 13 (PHP 8.4+, CI con PHP 8.5)
+*   **Frontend:** Blade + Tailwind CSS + Vite (Node 22)
 *   **Base de Datos:** MariaDB
 *   **Servidor:** Debian 13 (VM en Proxmox) + Nginx
 
@@ -253,6 +253,15 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 **Patrones de Diseño:**
 1. **Transaction Script:** Para coordinar la actualización del refugio y sus publicaciones.
 2. **Active Record:** Uso de `update()` sobre el modelo `Refugio` y su relación `publicaciones()`.
+
+### HU-49 — CI, PHP 8.5, Node 22 y dependencias
+- **Qué:** el CI quedó fijado a PHP 8.5 y Node 22, con `npm ci`, `checkout@v5`, `setup-node` y `composer audit --locked`. Se actualizaron Laravel (13.44.1) y Symfony (8.2.0) para cerrar los advisories de noviembre 2026; `composer audit` y `npm audit` quedan limpios.
+- **Patrón:** CI/CD (GitHub Actions) + gestión de dependencias; el workflow es la fuente de verdad de las versiones de PHP/Node.
+- **Archivos:** `.github/workflows/ci.yml`, `composer.json`, `composer.lock`, `package.json`, `README.md`, `docs/CI.md`.
+- **Deuda:** la máquina local y la VM siguen en PHP 8.4.28; hay que subirlas a 8.5 (no a 8.6: Laravel 13 solo soporta 8.3–8.5). El deploy no corre `composer audit`.
+- **Probar:** abrir un PR a `develop` y ver el workflow; localmente `composer audit`, `npm ci`, `npm run build`, `php artisan test` y `./vendor/bin/pint --test`.
+
+**Decisión:** se eligió PHP 8.5 porque es la última rama soportada por Laravel 13; PHP 8.6.0 es la última estable de PHP pero todavía no está soportada por el framework. Node 22 porque Vite 8 exige `^20.19.0 || >=22.12.0`. `npm ci` y `composer audit --locked` se agregaron para que el CI sea reproducible y falle ante un advisory. Ver [docs/CI.md](docs/CI.md).
 
 ### HU-50: Catálogos de tipo de animal y raza (Admin)
 - **Qué:** el tipo de animal y la raza dejaron de ser texto libre. El admin administra `especies` y `razas` (crear, editar, activar/desactivar); el refugio elige ambos con un select dependiente y la raza es obligatoria. La edad se carga como valor + unidad (meses 1–11 o años 1–10) y se guarda en `edad_meses`; el tamaño es Pequeño/Mediano/Grande. La foto es única, se valida y se optimiza a 1600 px WebP.
