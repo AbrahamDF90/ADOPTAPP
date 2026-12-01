@@ -127,6 +127,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 
 **HU-28: Dashboards de Estadísticas (Admin y Refugio)**
 *   **Service Layer:** Creación de `EstadisticaService` (SRP) para centralizar las consultas de conteo.
+*   **HU-48:** `AceptarSolicitudService`, `RevertirAdopcionService`, `RechazarSolicitudService`, `AgendarEntrevistaService`, `RegistrarSolicitudService` y `CrearRefugioAction`; los controladores solo validan/autorizan/redirigen.
 *   **Dependency Injection:** Inyección del servicio en los controladores `Admin\DashboardController` y `Refugio\DashboardController`.
 *   Vistas responsivas con tarjetas de métricas (Tailwind Grid).
 
@@ -375,3 +376,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Http/Controllers/Refugio/AdopcionController.php`, `app/Models/Publicacion.php`, `app/Models/Adopcion.php`, `routes/web.php`, `resources/views/refugio/adopciones/index.blade.php`, `resources/views/refugio/dashboard.blade.php`, `resources/views/layouts/navigation.blade.php`, `tests/Feature/AdopcionesRefugioTest.php`.
 - **Deuda:** no hay filtros por estado ni búsqueda; el listado no muestra el motivo de cancelación. `AdopcionController` sigue con la lógica de estado en el controlador (HU-48).
 - **Probar:** entrar como refugio a `/refugio/adopciones`, ver solo sus adopciones, cambiar el estado de una activa y verificar que una cancelada no ofrece el formulario. Correr `php artisan test --filter=AdopcionesRefugioTest`.
+
+### HU-48 — Servicios para la regla de 50 líneas
+- **Qué:** se extrajeron las reglas de negocio de los controladores grandes a servicios con un único método público: aceptar/revertir/rechazar/agendar entrevista, registrar solicitud y crear refugio. Los tests no cambiaron de aserciones; 165 verdes.
+- **Patrón:** Service Layer + Transaction Script + Lock; el controlador valida HTTP, autoriza y redirige; la transacción y la notificación viven en el servicio.
+- **Archivos:** `app/Services/Solicitudes/*`, `app/Services/Refugios/CrearRefugioAction.php`, `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `app/Http/Controllers/Adoptante/SolicitudController.php`, `app/Http/Controllers/Admin/RefugioController.php`.
+- **Deuda:** `SolicitudRefugioController` (123) y `Admin\RefugioController` (126) siguen sobre 50 porque incluyen listado/formularios; `PublicacionController` (148) y `PerfilController` (87) todavía tienen la lógica de alta/edición en el controlador. El siguiente paso es extraer `CrearPublicacionService`/`ActualizarPerfilService` o aceptar la excepción para métodos de presentación.
+- **Probar:** correr `php artisan test` (165) y `./vendor/bin/pint --test`; comparar `wc -l` de los controladores.

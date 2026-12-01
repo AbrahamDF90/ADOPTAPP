@@ -237,3 +237,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `Refugio\AdopcionController@index` lista las adopciones con `whereHas('publicacion', refugio_id)` y eager loading de `publicacion` y `adoptante.user`, paginadas.
 * `updateEstado` solo acepta adopciones `activa`; las canceladas quedan como historial de solo lectura.
 * `Publicacion::adopciones()` es `hasMany` (antes `hasOne`, que devolvía una arbitraria); la vista usa null-safe por si el adoptante fue dado de baja.
+
+### Servicios de solicitudes (HU-48)
+
+* `SolicitudRefugioController` delega aceptar/revertir/rechazar/agendar en `AceptarSolicitudService`, `RevertirAdopcionService`, `RechazarSolicitudService` y `AgendarEntrevistaService`; el controlador valida la request, autoriza y redirige.
+* `Adoptante\SolicitudController@store` usa `RegistrarSolicitudService` (lock, cupo, re-solicitud y notificación). `Admin\RefugioController@store` usa `CrearRefugioAction`.
+* Cada servicio encapsula su transacción y devuelve un resultado; las notificaciones se envían después del commit.

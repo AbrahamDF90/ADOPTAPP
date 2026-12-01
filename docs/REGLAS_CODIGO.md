@@ -14,7 +14,7 @@
 ## 2. Cómo codificamos
 
 1. **MVC:** el controlador valida, autoriza y redirige; el modelo representa datos; la vista presenta. Nada de lógica en Blade.
-2. **Controlador ≤ 50 líneas.** Si se pasa, se extrae un servicio en `app/Services`.
+2. **Controlador ≤ 50 líneas.** Si se pasa, se extrae un servicio en `app/Services` con un único método público (`execute`/`handle`). Ejemplos: `AceptarSolicitudService`, `RegistrarSolicitudService` (HU-48).
 3. **Validar siempre** (`$request->validate()` o FormRequest) y **verificar pertenencia** antes de modificar: 403 si no es del usuario, 404 si no está disponible.
 4. **Más de una tabla = `DB::transaction`.** Si hay cupos o aceptación, `lockForUpdate`.
 5. **Migraciones reversibles** y nunca se edita una ya mergeada. FKs explícitas e índices en columnas de filtro.
