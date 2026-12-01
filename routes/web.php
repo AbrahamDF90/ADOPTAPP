@@ -128,7 +128,8 @@ Route::middleware(['auth', 'role:refugio', 'refugio.activo'])->prefix('refugio')
     Route::patch('solicitudes/{solicitud}/rechazar', [SolicitudRefugioController::class, 'rechazar'])->name('solicitudes.rechazar');
     Route::patch('solicitudes/{solicitud}/entrevista', [SolicitudRefugioController::class, 'agendarEntrevista'])->name('solicitudes.entrevista');
 
-    // HU-22
+    // HU-22 / HU-47
+    Route::get('/adopciones', [AdopcionController::class, 'index'])->name('adopciones.index');
     Route::patch('/adopciones/{adopcion}/estado', [AdopcionController::class, 'updateEstado'])->name('adopciones.estado');
 
     // HU-13: Dar de baja publicación

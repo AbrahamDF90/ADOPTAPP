@@ -97,6 +97,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 
 **HU-22: Estado Post-Adopción de la Mascota**
 *   Controlador `Refugio\AdopcionController@updateEstado`.
+*   **HU-47:** panel `/refugio/adopciones` (solo las adopciones del refugio) con mascota, adoptante, fecha, estado de adopción y estado de la mascota; el cambio de estado solo se ofrece en adopciones activas.
 *   **Seguridad:** Solo el refugio dueño de la publicación puede cambiar el estado (403 si es ajeno).
 *   **Validación:** `Rule::in()` para aceptar solo los estados permitidos.
 
@@ -367,3 +368,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `database/migrations/2026_12_01_000000_drop_unique_from_solicitudes.php`, `app/Http/Controllers/Adoptante/SolicitudController.php`, `tests/Feature/CrearSolicitudTest.php`.
 - **Deuda:** sin índice parcial portable entre MariaDB/SQLite; el lock cubre la concurrencia. En PostgreSQL se podría agregar un unique parcial `WHERE estado IN (...)`.
 - **Probar:** cancelar una solicitud y volver a solicitar (2 filas); rechazar y reintentar; con una activa debe seguir rechazando; con 3 activas debe rechazar por cupo. La migración se probó con `migrate` y `migrate:rollback` en MariaDB. Correr `php artisan test --filter=CrearSolicitudTest`.
+
+### HU-47 — Panel de adopciones del refugio
+- **Qué:** el refugio ve sus adopciones en `/refugio/adopciones`, con mascota, adoptante, fecha, estado de la adopción y estado de la mascota. Puede cambiar el estado de la mascota solo si la adopción está `activa`; las canceladas se muestran en modo lectura. Hay link en el dashboard (con contador) y en la navegación.
+- **Patrón:** MVC + Eager Loading (`publicacion.especie`, `publicacion.raza`, `adoptante.user`) + paginación; `Publicacion::adopciones()` pasó de `hasOne` a `hasMany`; null-safe para adoptantes dados de baja.
+- **Archivos:** `app/Http/Controllers/Refugio/AdopcionController.php`, `app/Models/Publicacion.php`, `app/Models/Adopcion.php`, `routes/web.php`, `resources/views/refugio/adopciones/index.blade.php`, `resources/views/refugio/dashboard.blade.php`, `resources/views/layouts/navigation.blade.php`, `tests/Feature/AdopcionesRefugioTest.php`.
+- **Deuda:** no hay filtros por estado ni búsqueda; el listado no muestra el motivo de cancelación. `AdopcionController` sigue con la lógica de estado en el controlador (HU-48).
+- **Probar:** entrar como refugio a `/refugio/adopciones`, ver solo sus adopciones, cambiar el estado de una activa y verificar que una cancelada no ofrece el formulario. Correr `php artisan test --filter=AdopcionesRefugioTest`.

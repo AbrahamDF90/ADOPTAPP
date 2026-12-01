@@ -50,6 +50,8 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 * **Unicidad (HU-46):** se eliminó el `UNIQUE (publicacion_id, adoptante_id)`; la regla es «una solicitud activa (`pendiente`/`en_entrevista`) por publicación y adoptante», controlada en la aplicación con lock. Las canceladas/rechazadas/cerradas permiten reintentar y se conservan. En MariaDB se agregó un índice simple en `publicacion_id` para sostener la FK.
 
 ## 8. Tabla `adopciones` (Registro final)
+
+`publicaciones 1—N adopciones`: una publicación puede tener varias adopciones en el tiempo (aceptar → revertir → aceptar); `Publicacion::adopciones()` es `hasMany` y el panel filtra por la publicación del refugio (HU-47).
 * `id`, `publicacion_id` (FK, cascade), `adoptante_id` (FK, cascade).
 * `estado_adopcion` (`activa`, `cancelada`), `motivo_cancelacion`.
 * `estado_mascota` (`adoptada`, `fallecida`, `robada`, `perdida`), `fecha_adopcion` (date).

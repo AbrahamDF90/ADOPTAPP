@@ -71,9 +71,9 @@ class Publicacion extends Model
         return $this->hasMany(Solicitud::class);
     }
 
-    public function adopcion()
+    public function adopciones()
     {
-        return $this->hasOne(Adopcion::class);
+        return $this->hasMany(Adopcion::class);
     }
 
     public function especieNombre(): string

@@ -18,6 +18,24 @@ use Illuminate\Validation\Rule;
 class AdopcionController extends Controller
 {
     /**
+     * HU-47: lista las adopciones de las publicaciones del refugio.
+     *
+     * Patrón: MVC + Eager Loading (`publicacion`, `adoptante.user`) + paginación.
+     */
+    public function index()
+    {
+        $refugio = Auth::user()->refugio;
+
+        $adopciones = Adopcion::query()
+            ->whereHas('publicacion', fn ($query) => $query->where('refugio_id', $refugio->id))
+            ->with(['publicacion.especie', 'publicacion.raza', 'adoptante.user'])
+            ->latest()
+            ->paginate(10);
+
+        return view('refugio.adopciones.index', compact('adopciones'));
+    }
+
+    /**
      * Actualiza el estado de la mascota en una adopción.
      *
      * @return RedirectResponse
@@ -29,6 +47,11 @@ class AdopcionController extends Controller
         // Seguridad: Validar que la adopción pertenezca a este refugio
         if ($adopcion->publicacion->refugio_id !== $refugio->id) {
             abort(403, 'No tienes permiso para modificar esta adopción.');
+        }
+
+        // HU-47: solo se modifica una adopción activa; las canceladas son historial.
+        if ($adopcion->estado_adopcion !== 'activa') {
+            return back()->with('error', 'Solo se puede cambiar el estado de una adopción activa.');
         }
 
         // Validación estricta de los estados permitidos

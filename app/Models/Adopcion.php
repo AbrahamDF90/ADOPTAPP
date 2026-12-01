@@ -13,6 +13,13 @@ class Adopcion extends Model
 
     protected $fillable = ['publicacion_id', 'adoptante_id', 'estado_adopcion', 'motivo_cancelacion', 'estado_mascota', 'fecha_adopcion'];
 
+    protected function casts(): array
+    {
+        return [
+            'fecha_adopcion' => 'date',
+        ];
+    }
+
     public function publicacion()
     {
         return $this->belongsTo(Publicacion::class);
