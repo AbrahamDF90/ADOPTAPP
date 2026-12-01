@@ -40,7 +40,7 @@ class RegisteredUserController extends Controller
             'dni' => ['required', 'string', 'max:8', 'unique:adoptantes,dni'],
             'telefono' => ['required', 'string', 'max:50'],
             'direccion' => ['required', 'string', 'max:255'],
-            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'], // Máximo 2MB
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048'], // Máximo 2MB
         ]);
 
         // 2. Usamos una transacción para guardar en las 2 tablas al mismo tiempo
