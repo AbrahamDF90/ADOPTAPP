@@ -23,7 +23,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-15 ✅ (Detalle Público):** Visitante ve detalle. Botón "Solicitar adopción" (solo adoptantes logueados).
 
 ## 🏃‍♂️ Sprint 3: Solicitudes de Adopción
-*   **HU-16 ✅ (Crear Solicitud):** Adoptante solicita (máx 3 por publicación). Al llegar a 3, publicación pasa a `completa`. *Corregido por HU-39: el conteo y la creación van dentro de una transacción con lock.*
+*   **HU-16 ✅ (Crear Solicitud):** Adoptante solicita (máx 3 por publicación). Al llegar a 3, publicación pasa a `completa`. *Corregido por HU-39 (lock) y HU-46 (re-solicitud tras cancelar/rechazar).*
 *   **HU-17 ✅ (Cancelar Solicitud):** Adoptante cancela solicitud `pendiente`. Si estaba `completa`, vuelve a `activa`.
 *   **HU-18 ✅ (Ver Solicitudes Adoptante):** Adoptante ve su lista de solicitudes y su estado.
 
@@ -61,9 +61,10 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-39 ✅ (Cupo de 3 a prueba de concurrencia):** `SolicitudController@store` bloquea la publicación con `lockForUpdate` y cuenta/crea/actualiza dentro de la misma transacción; la notificación se envía solo si se creó.
 *   **HU-40 ✅ (Aceptar sin dobles adopciones):** la aceptación bloquea solicitud y publicación, revalida dentro de la transacción y rechaza si ya hay una adopción activa; doble clic no crea duplicados.
 *   **HU-36 ✅ (Bloqueo real de refugios):** middleware `refugio.activo` + login rechazado; al bloquear se despublican y cierran solicitudes, al desbloquear se reactivan solo las bajas del bloqueo.
-*   **Pendientes del Sprint 7:** HU-46 (re-solicitud), HU-47 (UI adopciones), HU-48 (servicios).
+*   **Pendientes del Sprint 7:** HU-47 (UI adopciones), HU-48 (servicios).
 *   **HU-41 ✅ (Notificar al adoptante):** aceptar/revertir notifican con `SolicitudStatusNotification` después del commit, sin duplicar y sin romper si el adoptante fue dado de baja.
 *   **HU-42 ✅ (Bandeja del refugio):** `/refugio/notificaciones` con contador, paginación de 10, marcar como leída y aislamiento por usuario.
 *   **HU-43 ✅ (Verificación de email):** `MustVerifyEmail` + `verified` en `solicitudes.store`; el registro envía `VerifyEmail` y redirige a `/verify-email`; el admin marca verificados a los refugios que crea.
 *   **HU-44 ✅ (Rechazo con motivo):** el refugio rechaza con motivo obligatorio; queda `rechazada`, libera cupo, notifica al adoptante y se puede filtrar en el listado.
 *   **HU-45 ✅ (Entrevistas):** el refugio agenda/reprograma con `fecha_entrevista` (no pasada); el adoptante ve la fecha y recibe notificación; el cupo no cambia.
+*   **HU-46 ✅ (Re-solicitud):** el adoptante puede volver a postularse tras cancelar/rechazar; el unique de la BD se reemplazó por la regla de solicitud activa con lock.

@@ -60,3 +60,8 @@
 *   **Ficha de la solicitud:** en `pendiente`/`en_entrevista` hay “Agendar / reprogramar entrevista” con `datetime-local` y la fecha actual si existe.
 *   **Panel del adoptante:** cuando hay `fecha_entrevista`, la tarjeta muestra “Entrevista: dd/mm/aaaa hh:mm”.
 *   **Validación:** el error de fecha se muestra al lado del campo y no cambia nada.
+
+## 11. Re-solicitud (HU-46)
+
+*   No hay pantalla nueva: tras cancelar o recibir un rechazo, el adoptante puede volver a solicitar desde la publicación si hay cupo.
+*   Si ya tiene una solicitud activa, el mensaje sigue siendo «Ya enviaste una solicitud para esta mascota».

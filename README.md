@@ -70,7 +70,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 ### Sprint 3: Solicitudes de Adopción
 
 **HU-16: Creación de Solicitud de Adopción**
-*   **Validaciones estrictas:** El adoptante no puede duplicar solicitudes, y una publicación no puede superar las 3 solicitudes activas.
+*   **Validaciones estrictas:** El adoptante no puede tener dos solicitudes activas para la misma publicación (sí puede reintentar tras cancelar/rechazar, HU-46), y una publicación no puede superar las 3 solicitudes activas.
 *   **Transaction Script + Lock:** el conteo del cupo, la validación de duplicados y la creación van dentro de la misma transacción con la publicación bloqueada (`lockForUpdate`, HU-39); si es la tercera, se actualiza a `completa`. La notificación se envía solo si la solicitud se creó.
 
 **HU-18: Ver Solicitudes del Adoptante**
@@ -295,21 +295,21 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Qué:** cuando un refugio (o el admin) da de baja una publicación, sus solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja. Las `aceptada`, `cancelada`, `cerrada` y `rechazada` conservan su estado y motivo. El panel del adoptante muestra la solicitud como cerrada y no como pendiente.
 - **Patrón:** Service Layer + Transaction Script (`BajaPublicacionService`): cierre masivo de solicitudes, estado `baja` y soft delete en una sola transacción. Se usa `update()` masivo porque no hay eventos por fila.
 - **Archivos:** `app/Services/BajaPublicacionService.php`, `app/Http/Controllers/Refugio/PublicacionController.php`, `app/Http/Controllers/Admin/PublicacionController.php`, `app/Http/Controllers/Adoptante/DashboardController.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/BajaPublicacionTest.php`.
-- **Deuda:** la publicación se puede restaurar (HU-35), pero las solicitudes cerradas no se reabren; volver a solicitar tras una cancelación/cierre queda para HU-46.
+- **Deuda:** la publicación se puede restaurar (HU-35), pero las solicitudes cerradas no se reabren; volver a solicitar tras una cancelación/cierre se resolvió en HU-46.
 - **Probar:** dar de baja una publicación con solicitudes pendientes y verificar que pasan a `cerrada`; abrir el panel del adoptante y ver que ya no dice «Pendiente». Correr `php artisan test --filter='BajaPublicacionTest|PublicacionesAdminTest'`.
 
 ### HU-38 — Revertir adopción deja la mascota disponible
 - **Qué:** al revertir una adopción, la publicación vuelve a `activa` (visible en la galería y con cupo) en lugar de quedar en `completa` sin solicitudes activas. Si ya hay 3 activas queda `completa`. Las solicitudes cerradas al aceptar no se reabren y, si otra adopción activa sigue vigente, no se toca el estado.
 - **Patrón:** Transaction Script + estado derivado + `lockForUpdate` en la publicación; el estado se recalcula contando solicitudes `pendiente`/`en_entrevista`, no se fija a mano.
 - **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `tests/Feature/RevertirAdopcionTest.php`.
-- **Deuda:** las solicitudes `cerrada` no se reabren; volver a solicitar después de un cierre queda para HU-46. Extraer `RevertirAdopcionService` para bajar el controlador de 50 líneas queda para HU-48.
+- **Deuda:** las solicitudes `cerrada` no se reabren; volver a solicitar después de un cierre se resolvió en HU-46. Extraer `RevertirAdopcionService` para bajar el controlador de 50 líneas queda para HU-48.
 - **Probar:** aceptar una solicitud, revertir la adopción y verificar que la publicación aparece en la galería, su detalle responde 200 y otro adoptante puede solicitar. Correr `php artisan test --filter=RevertirAdopcionTest`.
 
 ### HU-39 — Cupo de 3 a prueba de concurrencia
 - **Qué:** el conteo de solicitudes activas, la validación de duplicados, la creación y el paso a `completa` ocurren dentro de una transacción con la publicación bloqueada (`lockForUpdate`). Dos requests simultáneos ya no pueden crear una cuarta solicitud. La notificación al refugio se envía solo si la solicitud se creó.
 - **Patrón:** Transaction Script + `lockForUpdate`; el bloqueo serializa el cupo por publicación. El estado se decide con el conteo leído dentro de la transacción, no antes.
 - **Archivos:** `app/Http/Controllers/Adoptante/SolicitudController.php`, `tests/Feature/CrearSolicitudTest.php`.
-- **Deuda:** SQLite no permite probar concurrencia real; el test verifica que el conteo corre dentro de la transacción y el lock queda listo para MariaDB. La re-solicitud después de una cancelación/cierre sigue en HU-46.
+- **Deuda:** SQLite no permite probar concurrencia real; el test verifica que el conteo corre dentro de la transacción y el lock queda listo para MariaDB. La re-solicitud después de una cancelación/cierre se resolvió en HU-46.
 - **Probar:** con 2 activas, la tercera deja la publicación `completa`; con 3, la cuarta se rechaza sin crear nada; una publicación no activa y un duplicado también se rechazan. Correr `php artisan test --filter=CrearSolicitudTest`.
 
 ### HU-40 — Aceptar solicitud sin dobles adopciones
@@ -351,7 +351,7 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Qué:** el refugio dueño puede rechazar una solicitud `pendiente`/`en_entrevista` con un motivo obligatorio. Queda en `rechazada` con `motivo_cierre`, conserva el historial, libera cupo (recalcula la publicación a `activa`/`completa`) y el adoptante recibe una notificación `rechazada` con el motivo.
 - **Patrón:** Transaction Script + `lockForUpdate` + recálculo de estado + Notification `afterCommit`. La solicitud no se borra; no se puede aceptar después.
 - **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `routes/web.php`, `resources/views/refugio/solicitudes/show.blade.php`, `resources/views/refugio/solicitudes/index.blade.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/RechazarSolicitudTest.php`.
-- **Deuda:** el motivo no se muestra en el listado del refugio (sí en la ficha y en el panel del adoptante). Rechazar no reabre solicitudes cerradas; la re-solicitud sigue en HU-46.
+- **Deuda:** el motivo no se muestra en el listado del refugio (sí en la ficha y en el panel del adoptante). Rechazar no reabre solicitudes cerradas; la re-solicitud se resolvió en HU-46.
 - **Probar:** rechazar una solicitud con motivo y ver el estado/motivo en la ficha y en el panel del adoptante; con una publicación `completa` verificar que vuelve a `activa`; sin motivo debe fallar. Correr `php artisan test --filter=RechazarSolicitudTest`.
 
 ### HU-45 — Agendar entrevista (`en_entrevista` + fecha)
@@ -360,3 +360,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Models/Solicitud.php`, `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `routes/web.php`, `resources/views/refugio/solicitudes/show.blade.php`, `resources/views/adoptante/dashboard.blade.php`, `tests/Feature/EntrevistaSolicitudTest.php`.
 - **Deuda:** no hay recordatorio automático antes de la entrevista; la reprogramación notifica de nuevo (decisión: sí, con el nuevo horario). La zona horaria depende de `APP_TIMEZONE`.
 - **Probar:** agendar una solicitud pendiente con fecha futura y ver el estado/fecha; reprogramar; con fecha pasada debe fallar; una solicitud aceptada no se agenda. Correr `php artisan test --filter=EntrevistaSolicitudTest`.
+
+### HU-46 — Volver a solicitar tras cancelar o rechazar
+- **Qué:** un adoptante con una solicitud `cancelada`, `rechazada` o `cerrada` puede volver a postularse a la misma publicación si hay cupo. Solo se bloquea si ya tiene una solicitud `pendiente`/`en_entrevista`. El historial de intentos se conserva y el cupo se sigue validando con el lock de HU-39.
+- **Patrón:** unicidad a nivel aplicación por estado activo + lock; se eliminó el `unique(publicacion_id, adoptante_id)` de la base (no portable con estados). Se agregó un índice simple en `publicacion_id` para sostener la FK de MariaDB.
+- **Archivos:** `database/migrations/2026_12_01_000000_drop_unique_from_solicitudes.php`, `app/Http/Controllers/Adoptante/SolicitudController.php`, `tests/Feature/CrearSolicitudTest.php`.
+- **Deuda:** sin índice parcial portable entre MariaDB/SQLite; el lock cubre la concurrencia. En PostgreSQL se podría agregar un unique parcial `WHERE estado IN (...)`.
+- **Probar:** cancelar una solicitud y volver a solicitar (2 filas); rechazar y reintentar; con una activa debe seguir rechazando; con 3 activas debe rechazar por cupo. La migración se probó con `migrate` y `migrate:rollback` en MariaDB. Correr `php artisan test --filter=CrearSolicitudTest`.

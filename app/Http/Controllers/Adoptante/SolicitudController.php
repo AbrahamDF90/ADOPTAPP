@@ -41,7 +41,14 @@ class SolicitudController extends Controller
                 return 'no_disponible';
             }
 
-            if ($publicacion->solicitudes()->where('adoptante_id', $adoptante->id)->exists()) {
+            // HU-46: solo bloquea si ya hay una solicitud ACTIVA; las
+            // canceladas/rechazadas/cerradas permiten volver a postularse.
+            $yaActiva = $publicacion->solicitudes()
+                ->where('adoptante_id', $adoptante->id)
+                ->whereIn('estado', ['pendiente', 'en_entrevista'])
+                ->exists();
+
+            if ($yaActiva) {
                 return 'duplicada';
             }
 
