@@ -55,6 +55,9 @@
                     <a href="{{ route('refugio.solicitudes.index') }}" class="bg-black text-emerald-400 px-4 py-2 rounded hover:bg-gray-800 transition">
                         Ver Solicitudes
                     </a>
+                    <a href="{{ route('refugio.adopciones.index') }}" class="bg-sky-600 text-white px-4 py-2 rounded hover:bg-sky-700 transition">
+                        Ver Adopciones ({{ $metricas['adopciones_activas'] }})
+                    </a>
                 </div>
             </div>
 

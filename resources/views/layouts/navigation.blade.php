@@ -35,6 +35,9 @@
                             <x-nav-link :href="route('refugio.dashboard')" :active="request()->routeIs('refugio.dashboard')" class="text-gray-300 hover:text-emerald-400">
                                 {{ __('Panel Refugio') }}
                             </x-nav-link>
+                            <x-nav-link :href="route('refugio.adopciones.index')" :active="request()->routeIs('refugio.adopciones.*')" class="text-gray-300 hover:text-emerald-400">
+                                {{ __('Adopciones') }}
+                            </x-nav-link>
                             <x-nav-link :href="route('refugio.notificaciones.index')" :active="request()->routeIs('refugio.notificaciones.*')" class="text-gray-300 hover:text-emerald-400">
                                 {{ __('Notificaciones') }}
                                 @php($noLeidas = auth()->user()->unreadNotifications()->count())
