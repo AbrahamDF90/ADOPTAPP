@@ -6,29 +6,3 @@
     display: none !important;
 }
 
-/* HU-UI: patitas caminando y desapareciendo en la franja verde del landing */
-.paw {
-    position: absolute;
-    left: -3rem;
-    font-size: 1.75rem;
-    line-height: 1;
-    opacity: 0;
-    animation: paw-walk 9s linear infinite;
-}
-
-@keyframes paw-walk {
-    0% {
-        transform: translateX(0) rotate(-10deg) scale(.9);
-        opacity: 0;
-    }
-    12% {
-        opacity: .55;
-    }
-    78% {
-        opacity: .55;
-    }
-    100% {
-        transform: translateX(110vw) rotate(10deg) scale(1.1);
-        opacity: 0;
-    }
-}
