@@ -212,10 +212,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 3. **MVC:** Lógica en el Controlador y botón de acción en la Vista.
 
 ### HU-34 — Baja de cuenta sin pérdida de historial
-- **Qué:** la baja del adoptante ahora es lógica en `users` y `adoptantes`; las solicitudes activas pasan a `cancelada` y las adopciones se conservan. La cuenta no puede volver a iniciar sesión ni registrar el mismo DNI/email.
+- **Qué:** la baja del adoptante ahora es lógica en `users` y `adoptantes`; las solicitudes activas pasan a `cancelada` y las adopciones se conservan. Mientras está dada de baja no puede iniciar sesión; desde HU-51 puede reactivarla. No puede registrar el mismo DNI/email.
 - **Patrón:** SoftDeletes + Transaction Script en `Adoptante\PerfilController@destroy`; logout después de la transacción.
 - **Archivos:** `app/Models/User.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `database/migrations/2026_11_30_000000_add_soft_deletes_to_users_table.php`, `tests/Feature/BajaAdoptanteTest.php`.
-- **Deuda:** la baja genérica de Breeze (`ProfileController@destroy`) solo hace soft delete del usuario; unificar con el flujo del adoptante y habilitar la consulta del historial en el panel admin (HU-48).
+- **Deuda:** resuelta en HU-51: `BajaAdoptanteService` unifica la baja del perfil y la de Breeze, y el admin ya ve el historial en “Dados de baja”.
 - **Probar:** darse de baja desde `mi-perfil/perfil`, verificar que no se puede volver a entrar y que la solicitud quedó cancelada; correr `php artisan test --filter=BajaAdoptante`.
 
 ### HU-17: Cancelar Solicitud de Adopción
@@ -258,3 +258,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Models/Especie.php`, `app/Models/Raza.php`, `app/Http/Requests/PublicacionRequest.php`, `app/Http/Controllers/Admin/EspecieController.php` y `RazaController.php`, `database/migrations/2026_11_30_010000_create_especies_table.php` (y las tres siguientes).
 - **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). Queda para HU-35 el listado admin de publicaciones y para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
 - **Probar:** entrar como admin a `/admin/especies` y `/admin/razas`, crear una raza para Gato, publicar como refugio eligiendo Gato + Carey, tamaño Mediano, edad 3 meses y una foto JPG/PNG/WebP de hasta 10 MB; probar Perro + Carey, una edad de 12 meses o 11 años, un tamaño inválido y un PDF como foto (todos deben fallar). Correr `php artisan test --filter='PublicacionTest|CatalogoTest'`.
+
+### HU-51 — Reactivación de cuenta e historial
+- **Qué:** una cuenta de adoptante dada de baja puede reactivarse desde el login con email y contraseña, o desde el admin en “Dados de baja”. Se restauran usuario y perfil, pero no se resucitan solicitudes: las canceladas y las adopciones quedan como historial. Las dos bajas (perfil de adoptante y menú Perfil de Breeze) ahora usan el mismo servicio.
+- **Patrón:** Service Layer + Transaction Script (`BajaAdoptanteService`, `ReactivarAdoptanteService`) + SoftDeletes; `withTrashed()` para buscar y restaurar; `onlyTrashed()` en el listado admin.
+- **Archivos:** `app/Services/BajaAdoptanteService.php`, `app/Services/ReactivarAdoptanteService.php`, `app/Http/Controllers/Auth/ReactivarCuentaController.php`, `app/Http/Controllers/Admin/UsuarioController.php`, `app/Http/Controllers/ProfileController.php`, `app/Http/Controllers/Adoptante/PerfilController.php`, `resources/views/auth/reactivar-cuenta.blade.php`, `resources/views/admin/usuarios/adoptantes-baja.blade.php`, `tests/Feature/ReactivarCuentaTest.php`, `tests/Feature/Admin/AdoptantesBajaTest.php`.
+- **Deuda:** la reactivación autoservicio es solo para adoptantes; un refugio o admin dado de baja por el menú Perfil necesita intervención del admin (HU-36/48). El listado de bajas no busca ni filtra.
+- **Probar:** darse de baja, ir al login, “¿Diste de baja tu cuenta? Reactivala”, ingresar email/contraseña y verificar que vuelve el historial; como admin, entrar a `/admin/adoptantes/baja` y reactivar. Correr `php artisan test --filter='ReactivarCuentaTest|AdoptantesBajaTest'`.

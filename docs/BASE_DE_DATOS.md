@@ -3,6 +3,8 @@
 El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren historial: `users` (HU-34), `adoptantes`, `refugios`, `publicaciones` y `solicitudes`. Una cuenta dada de baja conserva su fila y su historial; el email y el DNI no se liberan.
 
 > **HU-50:** el tipo de animal y la raza dejaron de ser texto libre. Ahora son catálogos (`especies` y `razas`) administrados por el admin, con FK compuesta para que una raza no pueda pertenecer a otra especie.
+>
+> **HU-51:** la reactivación restaura `users.deleted_at` y `adoptantes.deleted_at` en una transacción. No resucita solicitudes; las canceladas y las adopciones quedan como historial.
 
 ## 1. Tabla `users` (Credenciales)
 * `id`, `name`, `email` (único), `password`, `role` (`admin`, `refugio`, `adoptante`, default `adoptante`).

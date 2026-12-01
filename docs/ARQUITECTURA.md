@@ -13,7 +13,7 @@ Todo código nuevo debe alinearse a estos patrones:
 * **Active Record:** Usar Eloquent (ej: `User::create()`, `Publicacion::where(...)`). No usar `DB::select()` a menos que sea estrictamente necesario.
 * **Transaction Script:** Si una acción afecta a más de una tabla, usar `DB::transaction()`. Ejemplo: crear un usuario y su perfil a la vez.
 * **Middleware:** Las rutas deben protegerse por roles usando `role:admin`, `role:refugio`, `role:adoptante`.
-* **Service Layer:** La lógica reutilizable vive en `app/Services/` (hoy `EstadisticaService`, `CatalogoBackfill` y `FotoPublicacionService`). Si un controlador supera las 50 líneas, extraer la lógica a un servicio.
+* **Service Layer:** La lógica reutilizable vive en `app/Services/` (hoy `EstadisticaService`, `CatalogoBackfill`, `FotoPublicacionService`, `BajaAdoptanteService` y `ReactivarAdoptanteService`). Si un controlador supera las 50 líneas, extraer la lógica a un servicio.
 
 ## 3. Principios SOLID aplicados
 * **SRP (Responsabilidad Única):** Cada clase debe hacer una sola cosa. Si el controlador hace validación + envío de correo + guardado, separar en `FormRequests` y `Notifications`.
@@ -32,3 +32,10 @@ Todo código nuevo debe alinearse a estos patrones:
 * **Presentación:** selects dependientes con Alpine, sin endpoint extra; la lista de razas se filtra por la especie elegida.
 * **Datos viejos:** `CatalogoBackfill` (Service Layer) traduce `Gaturro` → Gato/Mezcla, normaliza el sexo y convierte la edad a meses en la migración.
 * **Decisión:** se prefirió catálogo en tablas antes que enum o texto libre para que el admin agregue razas sin un deploy y para no repetir el dato. Con una raza por publicación el modelo queda en 3NF/BCNF; 4NF solo aplicaría si se aceptaran varias razas o fotos.
+
+## 6. Baja y reactivación de cuentas (HU-34 / HU-51)
+
+* **Baja:** `BajaAdoptanteService` centraliza la baja de una cuenta. Si el usuario tiene perfil de adoptante, cancela las solicitudes `pendiente`/`en_entrevista`, hace soft delete del perfil y del usuario en una transacción, y después el controlador cierra la sesión. Lo usan tanto `Adoptante\PerfilController` como el `ProfileController` de Breeze.
+* **Reactivación:** `ReactivarAdoptanteService` restaura `users.deleted_at` y `adoptantes.deleted_at` en una transacción. No toca solicitudes ni adopciones: las canceladas y las adopciones quedan como historial.
+* **Accesos:** autoservicio en `/reactivar-cuenta` (email + contraseña, solo adoptantes) y admin en `/admin/adoptantes/baja`, con `onlyTrashed()` y las adopciones de cada ficha.
+* **Seguridad:** el mensaje de error es genérico para no filtrar si el email existe; el POST tiene `throttle:6,1`.
