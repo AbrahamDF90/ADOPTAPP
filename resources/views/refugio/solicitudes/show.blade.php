@@ -37,6 +37,28 @@
                 <h3 class="text-lg font-semibold text-emerald-600">Solicitud</h3>
                 <p><strong>Mascota:</strong> {{ $solicitud->publicacion->especieNombre() }} ({{ $solicitud->publicacion->sexoLegible() }})</p>
                 <p><strong>Estado:</strong> {{ ucfirst(str_replace('_', ' ', $solicitud->estado)) }}</p>
+                @if($solicitud->fecha_entrevista)
+                    <p><strong>Entrevista:</strong> {{ $solicitud->fecha_entrevista->format('d/m/Y H:i') }}</p>
+                @endif
+
+                {{-- HU-45: Agendar o reprogramar entrevista --}}
+                @if(in_array($solicitud->estado, ['pendiente', 'en_entrevista']))
+                    <details class="mt-4">
+                        <summary class="cursor-pointer text-sky-700 font-semibold">Agendar / reprogramar entrevista</summary>
+                        <form action="{{ route('refugio.solicitudes.entrevista', $solicitud) }}" method="POST" class="mt-2 space-y-2">
+                            @csrf
+                            @method('PATCH')
+                            <label for="fecha_entrevista" class="block text-sm font-medium text-gray-700">Fecha y hora</label>
+                            <input type="datetime-local" name="fecha_entrevista" id="fecha_entrevista"
+                                   value="{{ old('fecha_entrevista', $solicitud->fecha_entrevista?->format('Y-m-d\TH:i')) }}"
+                                   required class="w-full border-gray-300 rounded-md shadow-sm">
+                            <x-input-error :messages="$errors->get('fecha_entrevista')" class="mt-1" />
+                            <button type="submit" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold px-4 py-2 rounded transition">
+                                Guardar entrevista
+                            </button>
+                        </form>
+                    </details>
+                @endif
 
                 {{-- HU-20: Acción para aceptar la solicitud --}}
                 @if(in_array($solicitud->estado, ['pendiente', 'en_entrevista']))
