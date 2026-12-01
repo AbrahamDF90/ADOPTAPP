@@ -61,7 +61,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-39 ✅ (Cupo de 3 a prueba de concurrencia):** `SolicitudController@store` bloquea la publicación con `lockForUpdate` y cuenta/crea/actualiza dentro de la misma transacción; la notificación se envía solo si se creó.
 *   **HU-40 ✅ (Aceptar sin dobles adopciones):** la aceptación bloquea solicitud y publicación, revalida dentro de la transacción y rechaza si ya hay una adopción activa; doble clic no crea duplicados.
 *   **HU-36 ✅ (Bloqueo real de refugios):** middleware `refugio.activo` + login rechazado; al bloquear se despublican y cierran solicitudes, al desbloquear se reactivan solo las bajas del bloqueo.
-*   **Pendientes del Sprint 7:** HU-48 (servicios).
+*   **Pendientes del Sprint 7:** ninguno (HU-48 cerrada).
 *   **HU-41 ✅ (Notificar al adoptante):** aceptar/revertir notifican con `SolicitudStatusNotification` después del commit, sin duplicar y sin romper si el adoptante fue dado de baja.
 *   **HU-42 ✅ (Bandeja del refugio):** `/refugio/notificaciones` con contador, paginación de 10, marcar como leída y aislamiento por usuario.
 *   **HU-43 ✅ (Verificación de email):** `MustVerifyEmail` + `verified` en `solicitudes.store`; el registro envía `VerifyEmail` y redirige a `/verify-email`; el admin marca verificados a los refugios que crea.
@@ -69,3 +69,4 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-45 ✅ (Entrevistas):** el refugio agenda/reprograma con `fecha_entrevista` (no pasada); el adoptante ve la fecha y recibe notificación; el cupo no cambia.
 *   **HU-46 ✅ (Re-solicitud):** el adoptante puede volver a postularse tras cancelar/rechazar; el unique de la BD se reemplazó por la regla de solicitud activa con lock.
 *   **HU-47 ✅ (Panel de adopciones):** `/refugio/adopciones` con solo las adopciones del refugio, estado de mascota editable solo en activas, link en dashboard/nav y null-safe para adoptantes dados de baja.
+*   **HU-48 ✅ (Servicios):** extraídos los servicios de aceptar/revertir/rechazar/agendar/registrar y crear refugio; 165 tests verdes; quedan controladores de presentación sobre 50 líneas.
