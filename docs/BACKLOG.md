@@ -33,7 +33,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. La publicación se recalcula a `activa` (o `completa` si mantiene 3 activas). *Corregido por HU-38.*
 *   **HU-22 ✅ (Estado Post-Adopción):** Refugio marca estado de mascota (fallecida, robada, etc.).
 *   **HU-23 ✅ (Notificar Refugio):** Aviso in-app cuando hay nueva solicitud.
-*   **HU-24 ✅ (Notificar Adoptante):** Aviso in-app cuando aceptan o rechazan su solicitud.
+*   **HU-24 ✅ (Notificar Adoptante):** Aviso in-app cuando aceptan o revierten su solicitud. *Integrado por HU-41; el rechazo con motivo llega con HU-44.*
 
 ## 🏃‍♂️ Sprint 5 y 6: Panel Admin y Cierre
 *   **HU-25 ✅ (Purga Notificaciones):** Admin borra notificaciones de más de 90 días.
@@ -61,4 +61,5 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-39 ✅ (Cupo de 3 a prueba de concurrencia):** `SolicitudController@store` bloquea la publicación con `lockForUpdate` y cuenta/crea/actualiza dentro de la misma transacción; la notificación se envía solo si se creó.
 *   **HU-40 ✅ (Aceptar sin dobles adopciones):** la aceptación bloquea solicitud y publicación, revalida dentro de la transacción y rechaza si ya hay una adopción activa; doble clic no crea duplicados.
 *   **HU-36 ✅ (Bloqueo real de refugios):** middleware `refugio.activo` + login rechazado; al bloquear se despublican y cierran solicitudes, al desbloquear se reactivan solo las bajas del bloqueo.
-*   **Pendientes del Sprint 7:** HU-41 (notificar adoptante), HU-42 (bandeja refugio), HU-43 (email verificado), HU-44 (rechazo con motivo), HU-45 (entrevistas), HU-46 (re-solicitud), HU-47 (UI adopciones), HU-48 (servicios).
+*   **Pendientes del Sprint 7:** HU-42 (bandeja refugio), HU-43 (email verificado), HU-44 (rechazo con motivo), HU-45 (entrevistas), HU-46 (re-solicitud), HU-47 (UI adopciones), HU-48 (servicios).
+*   **HU-41 ✅ (Notificar al adoptante):** aceptar/revertir notifican con `SolicitudStatusNotification` después del commit, sin duplicar y sin romper si el adoptante fue dado de baja.

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Refugio;
 use App\Http\Controllers\Controller;
 use App\Models\Adopcion;
 use App\Models\Solicitud;
+use App\Notifications\SolicitudStatusNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -150,6 +151,16 @@ class SolicitudRefugioController extends Controller
                 ->with('error', 'La publicación ya tiene una adopción activa.');
         }
 
+        // HU-41: notificar al adoptante después del commit. Si el perfil fue
+        // dado de baja, la relación no se carga y simplemente no se notifica.
+        $solicitud->loadMissing('adoptante.user');
+        $solicitud->adoptante?->user?->notify(new SolicitudStatusNotification(
+            'aceptada',
+            '¡Tu solicitud fue aceptada! El refugio se contactará con vos.',
+            $solicitud->id,
+            $solicitud->publicacion_id,
+        ));
+
         return redirect()
             ->route('refugio.solicitudes.index')
             ->with('success', 'Solicitud aceptada. La mascota fue marcada como adoptada.');
@@ -228,6 +239,15 @@ class SolicitudRefugioController extends Controller
                 'estado' => $activas >= 3 ? 'completa' : 'activa',
             ]);
         });
+
+        // HU-41: avisar al adoptante que la adopción se revirtió.
+        $solicitud->loadMissing('adoptante.user');
+        $solicitud->adoptante?->user?->notify(new SolicitudStatusNotification(
+            'revertida',
+            'Tu adopción fue revertida. La solicitud volvió a estado pendiente.',
+            $solicitud->id,
+            $solicitud->publicacion_id,
+        ));
 
         return redirect()
             ->route('refugio.solicitudes.index')

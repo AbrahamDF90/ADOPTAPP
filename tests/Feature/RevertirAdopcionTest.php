@@ -7,6 +7,7 @@ use App\Models\Refugio;
 use App\Models\Solicitud;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
@@ -16,6 +17,8 @@ uses(RefreshDatabase::class);
  * solicitudes cerradas al aceptar no se reabren.
  */
 it('permite al refugio revertir una adopción activa y la publicación vuelve a estar disponible', function () {
+    Notification::fake();
+
     // Arrange
     $userRefugio = User::factory()->create(['role' => 'refugio']);
     $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
