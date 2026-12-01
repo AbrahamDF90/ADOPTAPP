@@ -35,6 +35,13 @@
                             <x-nav-link :href="route('refugio.dashboard')" :active="request()->routeIs('refugio.dashboard')" class="text-gray-300 hover:text-emerald-400">
                                 {{ __('Panel Refugio') }}
                             </x-nav-link>
+                            <x-nav-link :href="route('refugio.notificaciones.index')" :active="request()->routeIs('refugio.notificaciones.*')" class="text-gray-300 hover:text-emerald-400">
+                                {{ __('Notificaciones') }}
+                                @php($noLeidas = auth()->user()->unreadNotifications()->count())
+                                @if($noLeidas > 0)
+                                    <span class="ml-1 inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500 text-white">{{ $noLeidas }}</span>
+                                @endif
+                            </x-nav-link>
                         @endif
                     @endauth
                 </div>
