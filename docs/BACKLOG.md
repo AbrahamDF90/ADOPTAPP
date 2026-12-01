@@ -71,3 +71,4 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-47 ✅ (Panel de adopciones):** `/refugio/adopciones` con solo las adopciones del refugio, estado de mascota editable solo en activas, link en dashboard/nav y null-safe para adoptantes dados de baja.
 *   **HU-48 ✅ (Servicios):** extraídos los servicios de aceptar/revertir/rechazar/agendar/registrar y crear refugio; 165 tests verdes; quedan controladores de presentación sobre 50 líneas.
 *   **4FN ✅ (especie vía raza):** `publicaciones` ya no guarda `especie_id`; la especie se deriva de `raza → especie`. Quedó sin uso el índice `razas(id, especie_id)`.
+*   **UI ✅ (Correcciones de carga):** títulos visibles en auth, ojo + doble contraseña, `/dashboard` al panel del rol, fotos `object-contain`, patitas animadas y validación de subida (2/10 MB).

@@ -13,9 +13,15 @@
         @include('layouts.navigation')
 
         <!-- Encabezado Principal -->
-        <header class="bg-emerald-600 py-16 text-center text-white">
-            <h1 class="text-4xl font-extrabold mb-4 tracking-tight">Encontrá a tu nuevo mejor amigo</h1>
-            <p class="text-lg text-emerald-100">Adopción responsable de mascotas en tu zona.</p>
+        <header class="relative overflow-hidden bg-emerald-600 py-16 text-center text-white">
+            <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+                @foreach (range(1, 5) as $i)
+                    <span class="paw" style="top: {{ 12 + $i * 14 }}%; animation-delay: {{ $i * 1.3 }}s;">🐾</span>
+                @endforeach
+            </div>
+
+            <h1 class="relative text-4xl font-extrabold mb-4 tracking-tight">Encontrá a tu nuevo mejor amigo</h1>
+            <p class="relative text-lg text-emerald-100">Adopción responsable de mascotas en tu zona.</p>
         </header>
 
         <!-- Galería de Mascotas -->
@@ -26,7 +32,9 @@
                 @forelse($publicaciones as $publicacion)
                     <!-- Tarjeta de Mascota -->
                     <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition duration-300">
-                        <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="w-full aspect-[4/3] object-cover">
+                        <div class="aspect-[4/3] w-full bg-gray-100 flex items-center justify-center overflow-hidden">
+                            <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="h-full w-full object-contain">
+                        </div>
                         <div class="p-4">
                             <h3 class="text-xl font-bold text-gray-800">{{ $publicacion->especieNombre() }}</h3>
                             <p class="text-sm font-semibold text-emerald-600">{{ $publicacion->razaNombre() }}</p>
