@@ -47,7 +47,7 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 * `estado`: `pendiente`, `en_entrevista`, `aceptada`, `cerrada`, `cancelada`, `rechazada` (HU-44; conserva el motivo en `motivo_cierre`).
   * `cerrada` también se origina por la baja de la publicación (HU-37); las resueltas no se reabren al restaurar la publicación.
 * `fecha_entrevista` (nullable; se completa al agendar la entrevista, HU-45), `motivo_cierre` (nullable), `created_at`, `updated_at`, `deleted_at`.
-* `UNIQUE (publicacion_id, adoptante_id)`: un adoptante no puede duplicar la solicitud a la misma publicación.
+* **Unicidad (HU-46):** se eliminó el `UNIQUE (publicacion_id, adoptante_id)`; la regla es «una solicitud activa (`pendiente`/`en_entrevista`) por publicación y adoptante», controlada en la aplicación con lock. Las canceladas/rechazadas/cerradas permiten reintentar y se conservan. En MariaDB se agregó un índice simple en `publicacion_id` para sostener la FK.
 
 ## 8. Tabla `adopciones` (Registro final)
 * `id`, `publicacion_id` (FK, cascade), `adoptante_id` (FK, cascade).

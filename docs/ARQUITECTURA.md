@@ -134,7 +134,7 @@ El detalle de columnas y relaciones está en `BASE_DE_DATOS.md`.
 | Estados como strings sin enum | Riesgo de errores de tipeo | Refactor futuro |
 | Seeder de admin con contraseña fija (`admin1234`) | Riesgo de seguridad en producción | Cambiar antes del deploy |
 | `.env.example` con SQLite y el proyecto con MariaDB | Fricción en el onboarding; CI/seguridad resueltos en HU-49 | HU-49 |
-| Solicitudes cerradas no se reabren; no hay re-solicitud | El adoptante no puede volver a pedir tras un cierre | HU-46 |
+| Solicitudes cerradas no se reabren; no hay re-solicitud | Resuelto: re-solicitud por estado activo, con lock (HU-46) | HU-46 |
 | Cupo de 3 sin bloqueo de concurrencia | Dos requests simultáneos podrían superar el cupo | HU-39/40 |
 
 ## 9. Fuera de alcance
@@ -225,3 +225,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `SolicitudRefugioController@agendarEntrevista` valida pertenencia y `fecha_entrevista` (`date`, `after_or_equal:today`), bloquea la solicitud/publicación y solo permite `pendiente`/`en_entrevista`.
 * La solicitud pasa a `en_entrevista` con la fecha; el adoptante la ve en su panel y recibe `SolicitudStatusNotification` (`en_entrevista`). Agendar no altera la publicación ni el cupo.
 * Reprogramar reutiliza la misma acción y notifica con el nuevo horario.
+
+### Re-solicitud después de cancelar/rechazar (HU-46)
+
+* La regla pasó de un `unique(publicacion_id, adoptante_id)` a «una solicitud activa (`pendiente`/`en_entrevista`) por publicación y adoptante», validada dentro del lock de HU-39.
+* La migración elimina el unique y agrega un índice simple en `publicacion_id` para sostener la FK en MariaDB; el `down()` restaura el unique.
+* Las solicitudes canceladas/rechazadas/cerradas se conservan como historial; el cupo de 3 se sigue validando.
