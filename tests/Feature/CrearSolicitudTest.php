@@ -153,3 +153,85 @@ it('cuenta el cupo dentro de la transacción', function () {
 
     Solicitud::flushEventListeners();
 });
+
+it('permite volver a solicitar después de cancelar', function () {
+    Notification::fake();
+    [, $publicacion, $userAdoptante, $adoptante] = escenarioSolicitud(0);
+
+    Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'cancelada',
+    ]);
+
+    $this->actingAs($userAdoptante)
+        ->post(route('solicitudes.store', $publicacion))
+        ->assertRedirect(route('publicaciones.show', $publicacion));
+
+    $this->assertDatabaseCount('solicitudes', 2);
+    $this->assertDatabaseHas('solicitudes', [
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'pendiente',
+    ]);
+    $this->assertDatabaseHas('solicitudes', [
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'cancelada',
+    ]);
+});
+
+it('permite volver a solicitar después de un rechazo', function () {
+    Notification::fake();
+    [, $publicacion, $userAdoptante, $adoptante] = escenarioSolicitud(0);
+
+    Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'rechazada',
+        'motivo_cierre' => 'No cumple los requisitos.',
+    ]);
+
+    $this->actingAs($userAdoptante)
+        ->post(route('solicitudes.store', $publicacion))
+        ->assertRedirect(route('publicaciones.show', $publicacion));
+
+    $this->assertDatabaseCount('solicitudes', 2);
+    $this->assertDatabaseHas('solicitudes', [
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'pendiente',
+    ]);
+});
+
+it('sigue rechazando si ya hay una solicitud activa', function () {
+    [, $publicacion, $userAdoptante, $adoptante] = escenarioSolicitud(0);
+
+    Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'pendiente',
+    ]);
+
+    $this->actingAs($userAdoptante)
+        ->post(route('solicitudes.store', $publicacion))
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseCount('solicitudes', 1);
+});
+
+it('rechaza por cupo aunque la anterior esté cancelada', function () {
+    [, $publicacion, $userAdoptante, $adoptante] = escenarioSolicitud(3, 'completa');
+
+    Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'cancelada',
+    ]);
+
+    $this->actingAs($userAdoptante)
+        ->post(route('solicitudes.store', $publicacion))
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseCount('solicitudes', 4);
+});
