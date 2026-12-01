@@ -9,6 +9,7 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 ## 1. Tabla `users` (Credenciales)
 * `id`, `name`, `email` (único), `password`, `role` (`admin`, `refugio`, `adoptante`, default `adoptante`).
 * `email_verified_at`, `remember_token`, `created_at`, `updated_at`, `deleted_at` (soft delete, HU-34).
+* **Verificación (HU-43):** el registro deja `email_verified_at` nulo hasta que el usuario confirma el correo; los refugios creados por el admin lo setean al crearse. Los usuarios existentes con `email_verified_at` nulo mantienen su acceso general, pero deben verificar para crear solicitudes.
 
 ## 2. Tabla `adoptantes` (Perfil)
 * `id`, `user_id` (FK `users`, cascade), `dni` (único, 8 dígitos), `alias`, `direccion`, `telefono`.

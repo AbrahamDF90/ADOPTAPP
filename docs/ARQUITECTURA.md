@@ -27,7 +27,7 @@ Navegador
 Nginx ──► public/index.php ──► Router
                                   │
                                   ▼
-                        Middleware (auth, role, refugio.activo)
+                        Middleware (auth, role, refugio.activo, verified)
                                   │
                                   ▼
                              Controlador
@@ -55,7 +55,7 @@ Las notificaciones in-app se guardan en la tabla `notifications` dentro del mism
 | Capa | Hace | No hace |
 |---|---|---|
 | `routes/` | Define URLs, nombres y grupos por rol | Lógica ni consultas |
-| `Middleware` | Autentica, autoriza por rol y bloquea refugios inactivos (`refugio.activo`) | Reglas de negocio |
+| `Middleware` | Autentica, autoriza por rol, bloquea refugios inactivos (`refugio.activo`) y exige email verificado (`verified`) | Reglas de negocio |
 | `FormRequest` / `validate()` | Valida y normaliza entrada | Acceso a datos |
 | Controlador | Orquesta, autoriza pertenencia, redirige | Consultas complejas ni cálculo de métricas |
 | Servicio (`app/Services`) | Lógica reutilizable o multi-tabla | Recibir `Request` |
@@ -128,7 +128,7 @@ El detalle de columnas y relaciones está en `BASE_DE_DATOS.md`.
 | No hay Policies | La autorización por pertenencia se repite en cada método | Futuro |
 | Notificación al adoptante sin cablear | Resuelto: `SolicitudStatusNotification` en aceptar/revertir (HU-41) | HU-41 |
 | Sin bandeja de notificaciones para el refugio | Resuelto: bandeja `/refugio/notificaciones` (HU-42) | HU-42 |
-| Verificación de email no exigida | Cualquiera opera sin verificar | HU-43 |
+| Verificación de email no exigida | Resuelto: `MustVerifyEmail` + `verified` en solicitudes (HU-43) | HU-43 |
 | Baja de adoptante con borrado físico | Resuelto: SoftDeletes + `BajaAdoptanteService` (HU-34/51) | HU-34 |
 | Vista de admin de publicaciones ausente | Resuelto: panel admin con baja/restauración (HU-35) | HU-35 |
 | Estados como strings sin enum | Riesgo de errores de tipeo | Refactor futuro |
@@ -207,3 +207,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `Refugio\NotificacionController` lista `$request->user()->notifications()->paginate(10)` y el contador `unreadNotifications()`; el refugio ve solo las suyas.
 * Marcar como leída usa `findOrFail` sobre la relación del usuario: una notificación ajena da 404.
 * La campana de la navegación del refugio muestra el contador de no leídas y enlaza a la bandeja.
+
+### Verificación de email (HU-43)
+
+* `App\Models\User` implementa `MustVerifyEmail`; el trait por sí solo no alcanza porque Laravel comprueba `instanceof`.
+* El registro dispara `Registered` y redirige a `verification.notice`; `solicitudes.store` lleva `verified`, así que un adoptante no verificado es redirigido y no crea la solicitud.
+* Los refugios creados por el admin se marcan con `markEmailAsVerified()`. Los usuarios existentes con `email_verified_at` nulo conservan el acceso general; solo se les exige verificar para solicitar.

@@ -53,6 +53,9 @@ class RefugioController extends Controller
                 'role' => 'refugio', // Asignación estricta del rol
             ]);
 
+            // HU-43: alta administrativa, el email queda verificado de origen.
+            $user->markEmailAsVerified();
+
             // 2. Creamos el perfil del Refugio (datos adicionales)
             Refugio::create([
                 'user_id' => $user->id, // Enlace foráneo

@@ -42,3 +42,9 @@
 *   **Campana:** en la navegación del refugio aparece “Notificaciones” con el contador de no leídas (`unreadNotifications`).
 *   **Bandeja:** `/refugio/notificaciones`, 10 por página; muestra `data['mensaje']` y, si existen, `adoptante_nombre`/`especie`. Las leídas se ven en gris.
 *   **Marcar leída:** formulario PATCH; una notificación de otro refugio da 404 y un adoptante recibe 403.
+
+## 8. Verificación de email (HU-43)
+
+*   **Registro:** redirige a `/verify-email` (aviso de Breeze) con opción de reenviar el correo.
+*   **Solicitudes:** el botón de solicitar exige email verificado; si no, redirige al aviso y no crea nada.
+*   **Local:** el correo se ve en `storage/logs/laravel.log` o en Mailpit (`http://localhost:8025`).

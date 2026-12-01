@@ -31,6 +31,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 *   Se implementó un **Middleware de roles** para proteger las rutas según el perfil.
 *   **HU-36:** el login rechaza a un refugio con `activo = false` y las rutas `/refugio/*` pasan por el middleware `refugio.activo` (403).
 *   Se configuró el SMTP de Brevo (en `.env`) para el envío de correos.
+*   **HU-43:** la verificación de email está activa: `User` implementa `MustVerifyEmail`, el registro envía `VerifyEmail` y redirige a `/verify-email`; `solicitudes.store` exige `verified`; los refugios creados por el admin se marcan verificados.
 
 ### Sprint 2: Gestión de Refugios y Publicaciones
 
@@ -335,3 +336,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Http/Controllers/Refugio/NotificacionController.php`, `routes/web.php`, `resources/views/refugio/notificaciones/index.blade.php`, `resources/views/layouts/navigation.blade.php`, `tests/Feature/NotificacionesRefugioTest.php`.
 - **Deuda:** la campana consulta el contador en cada request de la navegación; si crece, cachear/optimizar. No hay marcar-todas-como-leídas ni filtros.
 - **Probar:** crear una solicitud real, entrar al refugio y ver la campana con 1; abrir la bandeja, marcar como leída y ver que baja el contador; intentar con otro refugio (404) y con un adoptante (403). Correr `php artisan test --filter=NotificacionesRefugioTest`.
+
+### HU-43 — Verificación de email activa
+- **Qué:** al registrarse se envía el correo de verificación y la cuenta queda pendiente; las solicitudes de adopción exigen email verificado. Los refugios y admins creados por el admin se consideran verificados de origen. Un adoptante no verificado puede ver la galería y su perfil, pero no solicitar.
+- **Patrón:** contrato `MustVerifyEmail` (no solo el trait) + middleware `verified` + evento `Registered` → `VerifyEmail`. El redirect del registro va a `verification.notice`; el reenvío queda en `/verify-email`.
+- **Archivos:** `app/Models/User.php`, `routes/web.php`, `app/Http/Controllers/Auth/RegisteredUserController.php`, `app/Http/Controllers/Admin/RefugioController.php`, `tests/Feature/Auth/RegistrationTest.php`, `tests/Feature/RegistroAdoptanteTest.php`, `tests/Feature/Admin/CrearRefugioTest.php`.
+- **Deuda:** los usuarios existentes con `email_verified_at` nulo conservan su acceso general; si quieren solicitar, deben verificar. No se fuerza la verificación en todas las rutas para no bloquear el perfil.
+- **Probar:** registrarse y ver el correo en `storage/logs/laravel.log` (o Mailpit), luego abrir `/verify-email`; intentar solicitar sin verificar (redirige) y después de verificar (crea). Correr `php artisan test --filter='RegistrationTest|RegistroAdoptanteTest|EmailVerificationTest|CrearRefugioTest'`.
