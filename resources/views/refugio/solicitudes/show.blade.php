@@ -53,6 +53,24 @@
                     </form>
                 @endif
 
+                {{-- HU-44: Rechazar con motivo --}}
+                @if(in_array($solicitud->estado, ['pendiente', 'en_entrevista']))
+                    <details class="mt-4">
+                        <summary class="cursor-pointer text-red-600 font-semibold">Rechazar solicitud</summary>
+                        <form action="{{ route('refugio.solicitudes.rechazar', $solicitud) }}" method="POST" class="mt-2 space-y-2">
+                            @csrf
+                            @method('PATCH')
+                            <label for="motivo_cierre" class="block text-sm font-medium text-gray-700">Motivo del rechazo</label>
+                            <textarea name="motivo_cierre" id="motivo_cierre" rows="3" required maxlength="255"
+                                      class="w-full border-gray-300 rounded-md shadow-sm">{{ old('motivo_cierre') }}</textarea>
+                            <x-input-error :messages="$errors->get('motivo_cierre')" class="mt-1" />
+                            <button type="submit" class="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2 rounded transition">
+                                Confirmar rechazo
+                            </button>
+                        </form>
+                    </details>
+                @endif
+
                 {{-- HU-21: Acción para revertir una adopción aceptada --}}
                 @if($solicitud->estado === 'aceptada')
                     <form action="{{ route('refugio.solicitudes.revertir', $solicitud) }}"

@@ -28,7 +28,7 @@ class SolicitudRefugioController extends Controller
     public function index(Request $request)
     {
         $request->validate([
-            'estado' => 'nullable|in:pendiente,en_entrevista,aceptada,cerrada,cancelada',
+            'estado' => 'nullable|in:pendiente,en_entrevista,aceptada,cerrada,cancelada,rechazada',
         ]);
 
         $refugio = Auth::user()->refugio;
@@ -252,5 +252,68 @@ class SolicitudRefugioController extends Controller
         return redirect()
             ->route('refugio.solicitudes.index')
             ->with('success', 'Adopción revertida. La publicación volvió a estar disponible.');
+    }
+
+    /**
+     * HU-44: rechaza una solicitud con motivo y libera cupo.
+     *
+     * Patrón: Transaction Script + Lock + recálculo de estado + Notification.
+     * El motivo queda en `motivo_cierre` y la solicitud conserva su historial.
+     */
+    public function rechazar(Request $request, Solicitud $solicitud)
+    {
+        $refugio = Auth::user()->refugio;
+
+        abort_unless(
+            $refugio && $solicitud->publicacion->refugio_id === $refugio->id,
+            403,
+            'No tienes permiso para rechazar esta solicitud.'
+        );
+
+        $request->validate([
+            'motivo_cierre' => ['required', 'string', 'max:255'],
+        ]);
+
+        $resultado = DB::transaction(function () use ($solicitud, $refugio, $request) {
+            $solicitud = Solicitud::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
+            $publicacion = $solicitud->publicacion()->lockForUpdate()->firstOrFail();
+
+            abort_if($publicacion->refugio_id !== $refugio->id, 403, 'No tienes permiso para rechazar esta solicitud.');
+
+            if (! in_array($solicitud->estado, ['pendiente', 'en_entrevista'], true)) {
+                return 'estado_invalido';
+            }
+
+            $solicitud->update([
+                'estado' => 'rechazada',
+                'motivo_cierre' => $request->motivo_cierre,
+            ]);
+
+            $activas = $publicacion->solicitudes()
+                ->whereIn('estado', ['pendiente', 'en_entrevista'])
+                ->count();
+
+            $publicacion->update([
+                'estado' => $activas >= 3 ? 'completa' : 'activa',
+            ]);
+
+            return $solicitud;
+        });
+
+        if ($resultado === 'estado_invalido') {
+            abort(422, 'La solicitud no está en un estado válido para rechazarse.');
+        }
+
+        $solicitud->loadMissing('adoptante.user');
+        $solicitud->adoptante?->user?->notify(new SolicitudStatusNotification(
+            'rechazada',
+            'Tu solicitud fue rechazada. Motivo: '.$request->motivo_cierre,
+            $solicitud->id,
+            $solicitud->publicacion_id,
+        ));
+
+        return redirect()
+            ->route('refugio.solicitudes.index')
+            ->with('success', 'Solicitud rechazada. El adoptante recibió el motivo.');
     }
 }
