@@ -23,7 +23,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-15 ✅ (Detalle Público):** Visitante ve detalle. Botón "Solicitar adopción" (solo adoptantes logueados).
 
 ## 🏃‍♂️ Sprint 3: Solicitudes de Adopción
-*   **HU-16 ✅ (Crear Solicitud):** Adoptante solicita (máx 3 por publicación). Al llegar a 3, publicación pasa a `completa`.
+*   **HU-16 ✅ (Crear Solicitud):** Adoptante solicita (máx 3 por publicación). Al llegar a 3, publicación pasa a `completa`. *Corregido por HU-39: el conteo y la creación van dentro de una transacción con lock.*
 *   **HU-17 ✅ (Cancelar Solicitud):** Adoptante cancela solicitud `pendiente`. Si estaba `completa`, vuelve a `activa`.
 *   **HU-18 ✅ (Ver Solicitudes Adoptante):** Adoptante ve su lista de solicitudes y su estado.
 
@@ -58,3 +58,4 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-51 ✅ (Reactivación e historial):** la cuenta de adoptante se reactiva desde el login o desde el admin; se restauran usuario y perfil, se conservan las solicitudes canceladas y las adopciones, y las dos bajas usan `BajaAdoptanteService`.
 *   **HU-37 ✅ (Baja de publicación cierra solicitudes):** las solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja, dentro de una transacción; las resueltas no se tocan.
 *   **HU-38 ✅ (Revertir adopción deja la mascota disponible):** el estado se recalcula desde las solicitudes activas (`activa`/`completa`), con `lockForUpdate`; la publicación vuelve a la galería y otro adoptante puede solicitar.
+*   **HU-39 ✅ (Cupo de 3 a prueba de concurrencia):** `SolicitudController@store` bloquea la publicación con `lockForUpdate` y cuenta/crea/actualiza dentro de la misma transacción; la notificación se envía solo si se creó.
