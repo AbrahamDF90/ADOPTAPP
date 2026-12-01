@@ -114,7 +114,8 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 **HU-27: Gestión de Publicaciones (Admin)**
 *   `Admin\PublicacionController`.
 *   **SoftDeletes:** Uso de `withTrashed()` para ver publicaciones dadas de baja y `restore()` para recuperarlas.
-*   Vista con tabla, badges de estado y formularios de acción.
+*   Vista en `resources/views/admin/publicaciones/index.blade.php` (movida en HU-35) con tabla, badges de estado y formularios de acción.
+*   **HU-35:** la baja administrativa guarda el motivo y aplica soft delete; restaurar una publicación en `baja` la deja `activa`, y una `adoptada` conserva su estado.
 
 **HU-28: Dashboards de Estadísticas (Admin y Refugio)**
 *   **Service Layer:** Creación de `EstadisticaService` (SRP) para centralizar las consultas de conteo.
@@ -256,5 +257,12 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Qué:** el tipo de animal y la raza dejaron de ser texto libre. El admin administra `especies` y `razas` (crear, editar, activar/desactivar); el refugio elige ambos con un select dependiente y la raza es obligatoria. La edad se carga como valor + unidad (meses 1–11 o años 1–10) y se guarda en `edad_meses`; el tamaño es Pequeño/Mediano/Grande. La foto es única, se valida y se optimiza a 1600 px WebP.
 - **Patrón:** Active Record + catálogo con FK; `PublicacionRequest` (FormRequest) valida la pertenencia raza → especie, edad, tamaño y foto; `CatalogoBackfill` y `FotoPublicacionService` (Service Layer) mapean los datos viejos y optimizan la imagen; Alpine para el select dependiente.
 - **Archivos:** `app/Models/Especie.php`, `app/Models/Raza.php`, `app/Http/Requests/PublicacionRequest.php`, `app/Http/Controllers/Admin/EspecieController.php` y `RazaController.php`, `database/migrations/2026_11_30_010000_create_especies_table.php` (y las tres siguientes).
-- **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). Queda para HU-35 el listado admin de publicaciones y para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
+- **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). El listado admin de publicaciones se resolvió en HU-35; queda para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
 - **Probar:** entrar como admin a `/admin/especies` y `/admin/razas`, crear una raza para Gato, publicar como refugio eligiendo Gato + Carey, tamaño Mediano, edad 3 meses y una foto JPG/PNG/WebP de hasta 10 MB; probar Perro + Carey, una edad de 12 meses o 11 años, un tamaño inválido y un PDF como foto (todos deben fallar). Correr `php artisan test --filter='PublicacionTest|CatalogoTest'`.
+
+### HU-35 — Panel admin de publicaciones
+- **Qué:** `GET /admin/publicaciones` dejó de dar 500; el admin ve activas y dadas de baja, puede darlas de baja con motivo y restaurarlas. Al restaurar una `baja` vuelve a `activa`; una `adoptada` conserva su estado.
+- **Patrón:** MVC + SoftDeletes + Transaction Script; `withTrashed()` en el listado y `restore()` con recomputo de estado.
+- **Archivos:** `app/Http/Controllers/Admin/PublicacionController.php`, `resources/views/admin/publicaciones/index.blade.php`, `resources/views/admin/dashboard.blade.php`, `tests/Feature/Admin/PublicacionesAdminTest.php`.
+- **Deuda:** el listado no filtra por estado ni busca, y el admin no puede editar los datos de la publicación (solo baja/restaura). Si crece, extraer filtros a un servicio (HU-48).
+- **Probar:** entrar como admin a `/admin/publicaciones`, dar de baja una publicación y restaurarla; verificar que vuelve a la galería. Correr `php artisan test --filter=PublicacionesAdminTest`.
