@@ -126,3 +126,26 @@ test('la baja no libera el DNI ni el email para un nuevo registro', function () 
         'dni' => '87654321',
     ]);
 });
+
+test('la baja genérica de Breeze también conserva el perfil y cancela solicitudes', function () {
+    $user = User::factory()->create(['role' => 'adoptante', 'password' => 'password']);
+    $adoptante = Adoptante::factory()->create(['user_id' => $user->id]);
+    $publicacion = Publicacion::factory()->create();
+    $solicitud = Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => $adoptante->id,
+        'estado' => 'pendiente',
+    ]);
+
+    $response = $this->actingAs($user)->delete('/profile', ['password' => 'password']);
+
+    $response->assertRedirect('/');
+    $this->assertGuest();
+    $this->assertSoftDeleted('users', ['id' => $user->id]);
+    $this->assertSoftDeleted('adoptantes', ['id' => $adoptante->id]);
+    $this->assertDatabaseHas('solicitudes', [
+        'id' => $solicitud->id,
+        'estado' => 'cancelada',
+        'motivo_cierre' => 'Cuenta del adoptante dada de baja.',
+    ]);
+});
