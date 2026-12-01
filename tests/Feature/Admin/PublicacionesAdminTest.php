@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Adoptante;
 use App\Models\Publicacion;
+use App\Models\Solicitud;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -35,9 +37,14 @@ it('bloquea el panel de publicaciones a refugios y adoptantes', function () {
     $this->actingAs($adoptante)->get(route('admin.publicaciones.index'))->assertForbidden();
 });
 
-it('da de baja una publicación con motivo y soft delete', function () {
+it('da de baja una publicación con motivo, cierra solicitudes y soft delete', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $publicacion = Publicacion::factory()->create(['estado' => 'activa']);
+    $solicitud = Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'adoptante_id' => Adoptante::factory()->create()->id,
+        'estado' => 'pendiente',
+    ]);
 
     $response = $this->actingAs($admin)
         ->delete(route('admin.publicaciones.destroy', $publicacion));
@@ -48,6 +55,11 @@ it('da de baja una publicación con motivo y soft delete', function () {
         'id' => $publicacion->id,
         'estado' => 'baja',
         'motivo_baja' => 'Baja administrativa',
+    ]);
+    $this->assertDatabaseHas('solicitudes', [
+        'id' => $solicitud->id,
+        'estado' => 'cerrada',
+        'motivo_cierre' => 'Publicación dada de baja por el administrador.',
     ]);
 });
 
