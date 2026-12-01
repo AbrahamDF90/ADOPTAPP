@@ -16,7 +16,8 @@ use App\Http\Controllers\Adoptante\SolicitudController; // HU-07
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Refugio\AdopcionController;
-use App\Http\Controllers\Refugio\DashboardController as RefugioDashboardController; // HU-28
+use App\Http\Controllers\Refugio\DashboardController as RefugioDashboardController;
+use App\Http\Controllers\Refugio\NotificacionController as RefugioNotificacionController;
 use App\Http\Controllers\Refugio\PublicacionController;
 use App\Http\Controllers\Refugio\SolicitudRefugioController;
 use Illuminate\Support\Facades\Route;
@@ -106,6 +107,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
 Route::middleware(['auth', 'role:refugio', 'refugio.activo'])->prefix('refugio')->name('refugio.')->group(function () {
     // HU-28
     Route::get('/dashboard', [RefugioDashboardController::class, 'index'])->name('dashboard');
+
+    // HU-42: bandeja de notificaciones del refugio
+    Route::get('/notificaciones', [RefugioNotificacionController::class, 'index'])->name('notificaciones.index');
+    Route::patch('/notificaciones/{id}/leer', [RefugioNotificacionController::class, 'markAsRead'])->name('notificaciones.leer');
 
     // HU-11
     Route::get('/publicaciones/crear', [PublicacionController::class, 'create'])->name('publicaciones.create');
