@@ -183,3 +183,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 
 * `SolicitudController@store` bloquea la publicación con `lockForUpdate`, cuenta las solicitudes `pendiente`/`en_entrevista`, valida duplicado y estado, crea la solicitud y, si llega a 3, la pasa a `completa` en la misma transacción.
 * La notificación al refugio se envía solo si la solicitud se creó. SQLite no prueba concurrencia real; el lock queda listo para MariaDB.
+
+### Aceptar solicitud (HU-40)
+
+* `SolicitudRefugioController@aceptar` bloquea la solicitud y luego la publicación (`lockForUpdate`), revalida pertenencia, estado y disponibilidad, y rechaza si ya existe una adopción activa.
+* Es idempotente: dos clics o dos requests simultáneos no crean dos adopciones ni dejan solicitudes huérfanas. El orden de locks es solicitud → publicación.
+* La regla «una adopción activa por publicación» se garantiza en la aplicación; el índice parcial queda anotado para PostgreSQL.

@@ -53,6 +53,7 @@ El sistema usa **SoftDeletes** (borrado lógico) en las tablas que requieren his
 * `estado_adopcion` (`activa`, `cancelada`), `motivo_cancelacion`.
 * `estado_mascota` (`adoptada`, `fallecida`, `robada`, `perdida`), `fecha_adopcion` (date).
 * `created_at`, `updated_at`. Sin soft delete: la adopción se conserva y se cancela por estado.
+* **Regla «una adopción activa por publicación»:** se garantiza en la aplicación con `lockForUpdate` sobre solicitud y publicación + revalidación dentro de la transacción (HU-40). No hay índice parcial portable entre MariaDB y SQLite; queda anotado para PostgreSQL.
 
 ## 9. Tabla `notifications` (Estándar Laravel)
 * `id` (UUID), `type`, `notifiable_type`, `notifiable_id`, `data` (JSON), `read_at`, `timestamps`.

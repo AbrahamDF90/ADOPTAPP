@@ -29,7 +29,7 @@ Este documento es la hoja de ruta del proyecto.
 
 ## 🏃‍♂️ Sprint 4: Flujo de Adopción y Notificaciones
 *   **HU-19 ✅ (Gestionar Solicitudes Refugio):** Refugio ve las solicitudes de sus publicaciones. Ve ficha completa del adoptante.
-*   **HU-20 ✅ (Aceptar Solicitud):** Refugio acepta. Publicación pasa a `adoptada`. Otras 2 se cierran. Crea registro en tabla `adopciones`.
+*   **HU-20 ✅ (Aceptar Solicitud):** Refugio acepta. Publicación pasa a `adoptada`. Otras 2 se cierran. Crea registro en tabla `adopciones`. *Corregido por HU-40: lock + revalidación + idempotencia.*
 *   **HU-21 ✅ (Revertir Aceptación):** Refugio cancela adopción si no se concretó. La publicación se recalcula a `activa` (o `completa` si mantiene 3 activas). *Corregido por HU-38.*
 *   **HU-22 ✅ (Estado Post-Adopción):** Refugio marca estado de mascota (fallecida, robada, etc.).
 *   **HU-23 ✅ (Notificar Refugio):** Aviso in-app cuando hay nueva solicitud.
@@ -59,3 +59,4 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-37 ✅ (Baja de publicación cierra solicitudes):** las solicitudes `pendiente`/`en_entrevista` pasan a `cerrada` con el motivo de la baja, dentro de una transacción; las resueltas no se tocan.
 *   **HU-38 ✅ (Revertir adopción deja la mascota disponible):** el estado se recalcula desde las solicitudes activas (`activa`/`completa`), con `lockForUpdate`; la publicación vuelve a la galería y otro adoptante puede solicitar.
 *   **HU-39 ✅ (Cupo de 3 a prueba de concurrencia):** `SolicitudController@store` bloquea la publicación con `lockForUpdate` y cuenta/crea/actualiza dentro de la misma transacción; la notificación se envía solo si se creó.
+*   **HU-40 ✅ (Aceptar sin dobles adopciones):** la aceptación bloquea solicitud y publicación, revalida dentro de la transacción y rechaza si ya hay una adopción activa; doble clic no crea duplicados.
