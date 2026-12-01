@@ -261,7 +261,7 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Patrón:** CI/CD (GitHub Actions) + gestión de dependencias; el workflow es la fuente de verdad de las versiones de PHP/Node.
 - **Archivos:** `.github/workflows/ci.yml`, `composer.json`, `composer.lock`, `package.json`, `README.md`, `docs/CI.md`.
 - **Deuda:** la máquina local y la VM siguen en PHP 8.4.28; hay que subirlas a 8.5 (no a 8.6: Laravel 13 solo soporta 8.3–8.5). El deploy no corre `composer audit`.
-- **Probar:** abrir un PR a `develop` y ver el workflow; localmente `composer audit`, `npm ci`, `npm run build`, `php artisan test` y `./vendor/bin/pint --test`.
+- **Probar:** abrir un PR a `develop` y ver el workflow (incluye `composer audit`, `npm audit`, Pint, `npm ci`, build y tests); localmente `composer audit`, `npm audit`, `npm ci`, `npm run build`, `php artisan test` y `./vendor/bin/pint --test`.
 
 **Decisión:** se eligió PHP 8.5 porque es la última rama soportada por Laravel 13; PHP 8.6.0 es la última estable de PHP pero todavía no está soportada por el framework. Node 22 porque Vite 8 exige `^20.19.0 || >=22.12.0`. `npm ci` y `composer audit --locked` se agregaron para que el CI sea reproducible y falle ante un advisory. Ver [docs/CI.md](docs/CI.md).
 

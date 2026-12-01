@@ -30,7 +30,9 @@ Runner: **`ubuntu-24.04`** (fijado a propósito; `ubuntu-latest` pasa a Ubuntu 2
 | `npm ci` | Instala exactamente el `package-lock.json`. |
 | `npm run build` | Compila Tailwind/Vite. |
 | `composer audit --locked` | Falla si el lock tiene un advisory de seguridad. |
+| `npm audit --audit-level=high` | Falla si el lock de npm tiene un advisory alto/crítico. |
 | `php artisan test` | Pest/PHPUnit contra SQLite `:memory:`. |
+| `./vendor/bin/pint --test` | Verifica el estilo sin modificar archivos. |
 
 ## 3. Versiones y por qué
 
@@ -58,7 +60,7 @@ Se actualizaron, entre otros:
 - `laravel/framework` 13.39.0 → **13.44.1**
 - `symfony/mailer`, `symfony/routing`, `symfony/http-foundation`, `symfony/http-kernel` 8.1.10 → **8.2.0**
 
-El CI corre `composer audit --locked`; si aparece un advisory nuevo, el PR queda en rojo.
+El CI corre `composer audit --locked` y `npm audit --audit-level=high`; si aparece un advisory nuevo, el PR queda en rojo. También corre `./vendor/bin/pint --test` para que el estilo no se degrade.
 
 **No actualizar a PHP 8.6 todavía**: la última estable de PHP es 8.6.0, pero Laravel 13 declara soporte hasta 8.5. Cuando Laravel lo soporte, se sube el workflow y la VM.
 
@@ -92,7 +94,7 @@ y Nginx `client_max_body_size 15M`.
 
 ## 7. Rama y commits
 
-Rama `fix/ci-node-php` (base `develop` `6f6d807`):
+Rama `fix/ci-pint-audit` (base `develop` `6002bd6`) agrega `npm audit` y Pint al CI. La rama original de CI fue `fix/ci-node-php` (base `develop` `6f6d807`):
 
 ```text
 62b25b1 fix(deps): actualizar Laravel y Symfony por advisories (HU-49)
