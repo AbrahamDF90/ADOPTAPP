@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Refugio;
-use App\Models\User;
+use App\Services\Refugios\CrearRefugioAction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class RefugioController extends Controller
 {
+    public function __construct(private CrearRefugioAction $crear) {}
+
     /**
      * Muestra el formulario para dar de alta un nuevo Refugio.
      *
@@ -41,31 +42,8 @@ class RefugioController extends Controller
             'telefono' => ['required', 'string', 'max:50'],
         ]);
 
-        // Patrón Transaction Script:
-        // Si falla la creación del Refugio, se cancela (rollback) la del Usuario, y viceversa.
-        DB::transaction(function () use ($request) {
-
-            // 1. Creamos el Usuario (credenciales de login)
-            $user = User::create([
-                'name' => $request->nombre,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'role' => 'refugio', // Asignación estricta del rol
-            ]);
-
-            // HU-43: alta administrativa, el email queda verificado de origen.
-            $user->markEmailAsVerified();
-
-            // 2. Creamos el perfil del Refugio (datos adicionales)
-            Refugio::create([
-                'user_id' => $user->id, // Enlace foráneo
-                'nombre' => $request->nombre,
-                'ubicacion' => $request->ubicacion,
-                'direccion' => $request->direccion,
-                'telefono' => $request->telefono,
-                'activo' => true,
-            ]);
-        });
+        // HU-48: la transacción y el alta viven en CrearRefugioAction.
+        $this->crear->execute($request->only(['nombre', 'email', 'password', 'ubicacion', 'direccion', 'telefono']));
 
         // Redirección al panel con mensaje de éxito
         return redirect()->route('admin.dashboard')->with('success', 'Refugio creado con éxito.');
