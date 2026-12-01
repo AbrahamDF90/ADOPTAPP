@@ -39,6 +39,11 @@ class ProfileController extends Controller
 
     /**
      * Delete the user's account.
+     *
+     * HU-34: `User` usa SoftDeletes, así que la cuenta queda con `deleted_at`
+     * y conserva su historial. Deuda: esta baja genérica de Breeze no cancela
+     * solicitudes ni da de baja el perfil de adoptante; el flujo completo está
+     * en `Adoptante\PerfilController` (unificar en HU-48).
      */
     public function destroy(Request $request): RedirectResponse
     {

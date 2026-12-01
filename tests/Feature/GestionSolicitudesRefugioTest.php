@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Adoptante;
+use App\Models\Especie;
 use App\Models\Publicacion;
 use App\Models\Refugio;
 use App\Models\Solicitud;
@@ -14,15 +15,22 @@ test('un refugio ve solo las solicitudes de sus publicaciones', function () {
     $userRefugio = User::factory()->create(['role' => 'refugio']);
     $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
 
-    // NOTA: Forzamos la especie para evitar "Flaky Tests" en el CI/CD.
-    // Si usábamos Faker, a veces ambas publicaciones eran "Perro" y el test fallaba.
+    // Catálogo sembrado por la migración de HU-50.
+    $perro = Especie::where('nombre', 'Perro')->firstOrFail();
+    $gato = Especie::where('nombre', 'Gato')->firstOrFail();
 
-    $publicacion = Publicacion::factory()->create(['refugio_id' => $refugio->id, 'especie' => 'Perro']);
+    $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
+        'especie_id' => $perro->id,
+    ]);
 
     // 2. Refugio ajeno
     $userRefugioAjeno = User::factory()->create(['role' => 'refugio']);
     $refugioAjeno = Refugio::factory()->create(['user_id' => $userRefugioAjeno->id]);
-    $publicacionAjena = Publicacion::factory()->create(['refugio_id' => $refugioAjeno->id, 'especie' => 'Gato']);
+    $publicacionAjena = Publicacion::factory()->create([
+        'refugio_id' => $refugioAjeno->id,
+        'especie_id' => $gato->id,
+    ]);
 
     // 3. Adoptante (Nombre: Juan Perez, Alias: FirulaisLover)
     $userAdoptante = User::factory()->create(['role' => 'adoptante', 'name' => 'Juan Perez']);
@@ -50,7 +58,7 @@ test('un refugio ve solo las solicitudes de sus publicaciones', function () {
     $response->assertSee('FirulaisLover');
 
     // Verificamos que NO vea la mascota del otro refugio
-    $response->assertDontSee('Gato'); // Forzamos a que busque esta palabra
+    $response->assertDontSee('Gato');
 });
 
 test('un refugio no puede ver solicitudes ajenas', function () {

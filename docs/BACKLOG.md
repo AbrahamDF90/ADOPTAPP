@@ -14,7 +14,7 @@ Este documento es la hoja de ruta del proyecto.
 ## 🏃‍♂️ Sprint 2: Gestión de Refugios y Publicaciones
 *   **HU-09 ✅ (Alta Refugio):** Admin puede crear cuentas de refugios. (Controlador `Admin\RefugioController`).
 *   **HU-07 ✅ (Perfil Adoptante):** El adoptante puede editar su foto, alias, dirección y teléfono. (No puede editar DNI). *Ruta sugerida: `adoptante/perfil/edit`*.
-*   **HU-08 ✅ (Baja Adoptante):** El adoptante puede darse de baja (SoftDelete). Sus solicitudes pendientes se cancelan. Al volver a registrarse con el mismo DNI, recupera historial.
+*   **HU-08 ✅ (Baja Adoptante):** El adoptante puede darse de baja (soft delete en `users` y `adoptantes`). Sus solicitudes pendientes se cancelan y el historial (solicitudes y adopciones) se conserva. El DNI y el email no se liberan: no se puede volver a registrar con los mismos datos. *Corregido por HU-34.*
 *   **HU-10 ✅ (Editar/Bloquear Refugio):** Admin puede editar datos del refugio o bloquearlo (si se bloquea, sus publicaciones pasan a estado "baja").
 *   **HU-11 ✅ (Crear Publicación):** Refugio sube foto de mascota...create`*.
 *   **HU-12 ✅ (Editar Publicación):** Refugio edita foto o datos de su publicación.
@@ -50,3 +50,6 @@ Este documento es la hoja de ruta del proyecto.
 
 ## 🧰 Mantenimiento
 *   **HU-49 ✅ (CI/CD, PHP 8.5, Node 22 y dependencias):** CI con PHP 8.5, Node 22, `npm ci`, `actions/checkout@v5`, `gd`/`exif` y `composer audit --locked`; Laravel 13.44.1 y Symfony 8.2.0 sin advisories. Deuda: la VM local sigue en PHP 8.4.28, falta subirla a 8.5.
+
+## 🏃‍♂️ Sprint 7: Correcciones post-auditoría
+*   **HU-50 ✅ (Catálogos de tipo y raza):** `especies` y `razas` administradas por el admin; la publicación usa `especie_id`/`raza_id` con validación de pertenencia, la raza es obligatoria, la edad se guarda en meses (la UI acepta 1–11 meses o 1–10 años), el tamaño es Pequeño/Mediano/Grande y la foto es única, validada y optimizada a 1600 px WebP. Backfill de `Gaturro` → Gato/Mezcla y eliminación de `especie`/`edad_aproximada`.
