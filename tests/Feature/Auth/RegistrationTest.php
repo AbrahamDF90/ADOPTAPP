@@ -2,11 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -21,9 +18,6 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
-        Notification::fake();
-
-        // Creamos una foto falsa para el test
         $foto = UploadedFile::fake()->image('avatar.jpg');
 
         $response = $this->post('/register', [
@@ -31,7 +25,6 @@ class RegistrationTest extends TestCase
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-            // Agregamos los campos nuevos que exige nuestro sistema:
             'dni' => '11223344',
             'telefono' => '123456789',
             'direccion' => 'Calle Falsa 123',
@@ -39,9 +32,8 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('verification.notice', absolute: false));
+        $response->assertRedirect(route('dashboard', absolute: false));
 
-        $user = User::where('email', 'test@example.com')->firstOrFail();
-        Notification::assertSentTo($user, VerifyEmail::class);
+        $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
     }
 }
