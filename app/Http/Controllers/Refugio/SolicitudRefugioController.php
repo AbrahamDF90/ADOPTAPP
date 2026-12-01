@@ -63,18 +63,18 @@ class SolicitudRefugioController extends Controller
     }
 
     /**
-     * HU-20: Acepta una solicitud de adopción.
+     * HU-20 / HU-40: Acepta una solicitud de adopción de forma idempotente.
      *
-     * Flujo atómico (Transaction Script):
-     *  1. Valida que la solicitud pertenezca a una publicación del refugio autenticado.
-     *  2. Valida que la solicitud esté en estado aceptable (pendiente o en_entrevista).
-     *  3. Dentro de una transacción:
-     *     - Marca la solicitud elegida como 'aceptada'.
-     *     - Marca la publicación como 'adoptada'.
-     *     - Cierra las demás solicitudes activas con motivo.
-     *     - Crea el registro en la tabla `adopciones` con estado 'activa' y mascota 'adoptada'.
+     * Flujo atómico (Transaction Script + Pessimistic Locking):
+     *  1. Valida la pertenencia al refugio (403).
+     *  2. Dentro de la transacción bloquea la solicitud y la publicación
+     *     (`lockForUpdate`) y revalida el estado, la disponibilidad y que no
+     *     exista otra adopción activa para la publicación.
+     *  3. Marca la solicitud como 'aceptada', la publicación como 'adoptada',
+     *     cierra las demás solicitudes activas y crea la adopción.
      *
-     * Patrón de diseño: Transaction Script (DB::transaction) + MVC + Active Record.
+     * El orden de locks es siempre solicitud -> publicación para evitar
+     * deadlocks con aceptaciones simultáneas (HU-40).
      *
      * @param  Solicitud  $solicitud  Solicitud a aceptar (Route Model Binding).
      * @return RedirectResponse
@@ -88,25 +88,33 @@ class SolicitudRefugioController extends Controller
             abort(403, 'No tienes permiso para aceptar esta solicitud.');
         }
 
-        // Validación de estado: no se puede aceptar una solicitud ya cerrada/cancelada/aceptada.
-        if (! in_array($solicitud->estado, ['pendiente', 'en_entrevista'], true)) {
-            return redirect()
-                ->route('refugio.solicitudes.show', $solicitud)
-                ->with('error', 'La solicitud no está en un estado válido para aceptarse.');
-        }
-
         // TODO: Refactorizar a AceptarSolicitudService cuando el controlador supere las 50 líneas (ver docs/ARQUITECTURA.md).
 
-        DB::transaction(function () use ($solicitud) {
-            $publicacion = $solicitud->publicacion;
+        $resultado = DB::transaction(function () use ($solicitud, $refugio) {
+            $solicitud = Solicitud::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
+            $publicacion = $solicitud->publicacion()->lockForUpdate()->firstOrFail();
 
-            // 1. Aceptar la solicitud elegida.
+            abort_if($publicacion->refugio_id !== $refugio->id, 403, 'No tienes permiso para aceptar esta solicitud.');
+
+            if (! in_array($solicitud->estado, ['pendiente', 'en_entrevista'], true)) {
+                return 'estado_invalido';
+            }
+
+            if (! in_array($publicacion->estado, ['activa', 'completa'], true)) {
+                return 'no_disponible';
+            }
+
+            $yaAdoptada = Adopcion::where('publicacion_id', $publicacion->id)
+                ->where('estado_adopcion', 'activa')
+                ->exists();
+
+            if ($yaAdoptada) {
+                return 'ya_adoptada';
+            }
+
             $solicitud->update(['estado' => 'aceptada']);
-
-            // 2. La publicación pasa a 'adoptada'.
             $publicacion->update(['estado' => 'adoptada']);
 
-            // 3. Cerrar las otras solicitudes activas de la misma publicación.
             $publicacion->solicitudes()
                 ->where('id', '!=', $solicitud->id)
                 ->whereIn('estado', ['pendiente', 'en_entrevista'])
@@ -115,8 +123,7 @@ class SolicitudRefugioController extends Controller
                     'motivo_cierre' => 'Otra solicitud fue aceptada para esta publicación.',
                 ]);
 
-            // 4. Crear el registro final de adopción (fecha_adopcion es NOT NULL en la migración).
-            Adopcion::create([
+            return Adopcion::create([
                 'publicacion_id' => $publicacion->id,
                 'adoptante_id' => $solicitud->adoptante_id,
                 'estado_adopcion' => 'activa',
@@ -124,6 +131,24 @@ class SolicitudRefugioController extends Controller
                 'fecha_adopcion' => now()->toDateString(),
             ]);
         });
+
+        if ($resultado === 'estado_invalido') {
+            return redirect()
+                ->route('refugio.solicitudes.show', $solicitud)
+                ->with('error', 'La solicitud no está en un estado válido para aceptarse.');
+        }
+
+        if ($resultado === 'no_disponible') {
+            return redirect()
+                ->route('refugio.solicitudes.show', $solicitud)
+                ->with('error', 'La publicación ya no está disponible para adopción.');
+        }
+
+        if ($resultado === 'ya_adoptada') {
+            return redirect()
+                ->route('refugio.solicitudes.show', $solicitud)
+                ->with('error', 'La publicación ya tiene una adopción activa.');
+        }
 
         return redirect()
             ->route('refugio.solicitudes.index')
