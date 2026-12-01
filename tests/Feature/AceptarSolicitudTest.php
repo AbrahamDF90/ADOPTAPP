@@ -6,7 +6,9 @@ use App\Models\Publicacion;
 use App\Models\Refugio;
 use App\Models\Solicitud;
 use App\Models\User;
+use App\Notifications\SolicitudStatusNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
@@ -17,6 +19,8 @@ uses(RefreshDatabase::class);
  * Patrón testeado: Transaction Script (atomicidad de 3 tablas).
  */
 it('permite al refugio aceptar una solicitud y cierra las demás', function () {
+    Notification::fake();
+
     // Arrange
     $userRefugio = User::factory()->create(['role' => 'refugio']);
     $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
@@ -53,6 +57,14 @@ it('permite al refugio aceptar una solicitud y cierra las demás', function () {
         'estado_adopcion' => 'activa',
         'estado_mascota' => 'adoptada',
     ]);
+
+    Notification::assertSentTo(
+        $solicitudAceptar->adoptante->user,
+        SolicitudStatusNotification::class,
+        fn ($notification) => $notification->estado === 'aceptada'
+            && $notification->solicitudId === $solicitudAceptar->id,
+    );
+    Notification::assertCount(1);
 });
 
 it('no permite aceptar una solicitud de otro refugio', function () {
@@ -73,7 +85,9 @@ it('no permite aceptar una solicitud de otro refugio', function () {
     expect($solicitud->fresh()->estado)->not->toBe('aceptada');
 });
 
-it('no crea una segunda adopción si se acepta dos veces la misma solicitud', function () {
+it('no crea una segunda adopción ni duplica la notificación si se acepta dos veces', function () {
+    Notification::fake();
+
     $userRefugio = User::factory()->create(['role' => 'refugio']);
     $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
     $publicacion = Publicacion::factory()->create([
@@ -97,6 +111,7 @@ it('no crea una segunda adopción si se acepta dos veces la misma solicitud', fu
     expect($solicitud->fresh()->estado)->toBe('aceptada');
     expect($publicacion->fresh()->estado)->toBe('adoptada');
     $this->assertDatabaseCount('adopciones', 1);
+    Notification::assertCount(1);
 });
 
 it('no acepta otra solicitud si la publicación ya tiene una adopción activa', function () {
@@ -150,4 +165,79 @@ it('rechaza aceptar una solicitud cancelada o cerrada', function () {
     }
 
     $this->assertDatabaseCount('adopciones', 0);
+});
+
+it('no notifica si la transacción de aceptar falla', function () {
+    Notification::fake();
+
+    $userRefugio = User::factory()->create(['role' => 'refugio']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
+        'estado' => 'completa',
+    ]);
+    $solicitud = Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'estado' => 'pendiente',
+    ]);
+
+    Adopcion::creating(function () {
+        throw new RuntimeException('fallo al crear la adopción');
+    });
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->actingAs($userRefugio)
+        ->patch(route('refugio.solicitudes.aceptar', $solicitud)))
+        ->toThrow(RuntimeException::class);
+
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('adopciones', 0);
+
+    Adopcion::flushEventListeners();
+});
+
+it('no notifica si el adoptante fue dado de baja', function () {
+    Notification::fake();
+
+    $userRefugio = User::factory()->create(['role' => 'refugio']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
+        'estado' => 'completa',
+    ]);
+    $solicitud = Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'estado' => 'pendiente',
+    ]);
+
+    $solicitud->adoptante->delete();
+
+    $this->actingAs($userRefugio)
+        ->patch(route('refugio.solicitudes.aceptar', $solicitud))
+        ->assertRedirect(route('refugio.solicitudes.index'));
+
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('adopciones', 1);
+});
+
+it('muestra la notificación en la bandeja del adoptante', function () {
+    $userRefugio = User::factory()->create(['role' => 'refugio']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
+        'estado' => 'completa',
+    ]);
+    $solicitud = Solicitud::factory()->create([
+        'publicacion_id' => $publicacion->id,
+        'estado' => 'pendiente',
+    ]);
+
+    $this->actingAs($userRefugio)
+        ->patch(route('refugio.solicitudes.aceptar', $solicitud));
+
+    $this->actingAs($solicitud->adoptante->user)
+        ->get(route('adoptante.notificaciones.index'))
+        ->assertOk()
+        ->assertSee('¡Tu solicitud fue aceptada!');
 });
