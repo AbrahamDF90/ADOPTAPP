@@ -101,6 +101,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 *   Clases `NuevaSolicitudRecibida` y `SolicitudStatusNotification`.
 *   Canales `database` de Laravel implementados para persistencia en tabla `notifications`.
 *   Vistas responsivas con Tailwind CSS.
+*   **HU-41:** el refugio notifica al adoptante al aceptar o revertir con `SolicitudStatusNotification` (`aceptada`/`revertida`), después del commit y con `solicitud_id`/`publicacion_id` en `data`. El rechazo con motivo llega con HU-44.
 
 ### Sprint 5: Panel Admin y Calidad
 
@@ -319,3 +320,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Http/Middleware/EnsureRefugioActivo.php`, `bootstrap/app.php`, `routes/web.php`, `app/Http/Controllers/Auth/AuthenticatedSessionController.php`, `app/Http/Controllers/Admin/RefugioController.php`, `app/Models/Refugio.php`, `tests/Feature/BloquearRefugioTest.php`.
 - **Deuda:** el login bloqueado muestra el error genérico de credenciales salvo el mensaje específico; no hay desbloqueo automático por tiempo. El middleware solo cubre `/refugio/*`; el admin sigue viendo el listado con la etiqueta «Bloqueado».
 - **Probar:** bloquear un refugio, intentar entrar a `/refugio/dashboard` (403) y loguearse (error); desbloquear y verificar que la publicación vuelve a `activa` y una baja por «Falleció» sigue igual. Correr `php artisan test --filter=BloquearRefugioTest`.
+
+### HU-41 — Avisar al adoptante cuando aceptan o revierten
+- **Qué:** al aceptar una solicitud o revertir una adopción, el adoptante recibe una notificación in-app real (`aceptada`/`revertida`) con el mensaje y los IDs para enlazar. Se envía después del commit; si el adoptante fue dado de baja, no se notifica y el flujo no se rompe. Aceptar dos veces no duplica el aviso.
+- **Patrón:** Notification + `afterCommit`; null-safe (`?->user`); integración en el controlador después de `DB::transaction`.
+- **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `app/Notifications/SolicitudStatusNotification.php`, `tests/Feature/AceptarSolicitudTest.php`, `tests/Feature/RevertirAdopcionTest.php`.
+- **Deuda:** el rechazo de solicitudes con motivo y su notificación llegan con HU-44; la bandeja del refugio con HU-42. Las solicitudes cerradas automáticamente no notifican (decisión de negocio).
+- **Probar:** aceptar una solicitud y ver la notificación en `/mi-perfil/notificaciones`; revertir y ver la de `revertida`. Correr `php artisan test --filter='AceptarSolicitudTest|RevertirAdopcionTest'`.

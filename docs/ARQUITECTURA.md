@@ -126,7 +126,7 @@ El detalle de columnas y relaciones está en `BASE_DE_DATOS.md`.
 |---|---|---|
 | 5 controladores de dominio superan las 50 líneas (8 contando Breeze) | Lógica difícil de testear y reutilizar | HU-48 |
 | No hay Policies | La autorización por pertenencia se repite en cada método | Futuro |
-| Notificación al adoptante sin cablear | El aviso nunca llega | HU-41 |
+| Notificación al adoptante sin cablear | Resuelto: `SolicitudStatusNotification` en aceptar/revertir (HU-41) | HU-41 |
 | Sin bandeja de notificaciones para el refugio | Los avisos se acumulan sin leerse | HU-42 |
 | Verificación de email no exigida | Cualquiera opera sin verificar | HU-43 |
 | Baja de adoptante con borrado físico | Resuelto: SoftDeletes + `BajaAdoptanteService` (HU-34/51) | HU-34 |
@@ -195,3 +195,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `EnsureRefugioActivo` se registra como `refugio.activo` y se aplica al grupo `/refugio/*`: si el usuario es refugio y su perfil tiene `activo = false`, responde 403.
 * El login valida el mismo estado después de autenticar: cierra la sesión y devuelve el error «Tu cuenta de refugio está bloqueada».
 * `Admin\RefugioController@toggleActivo` bloquea/desbloquea en una transacción: al bloquear despublica y cierra solicitudes; al desbloquear reactiva solo las publicaciones con el motivo del bloqueo.
+
+### Notificaciones al adoptante (HU-41)
+
+* `aceptar` y `revertir` notifican al adoptante con `SolicitudStatusNotification` (`aceptada`/`revertida`) después de que la transacción confirma.
+* La notificación guarda `estado`, `mensaje`, `solicitud_id` y `publicacion_id`; el adoptante la ve en `/mi-perfil/notificaciones`.
+* Si el perfil está dado de baja, `$solicitud->adoptante?->user?->notify(...)` no hace nada y el flujo continúa. Aceptar dos veces no duplica el aviso.
