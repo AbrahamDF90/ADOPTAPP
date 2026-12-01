@@ -3,7 +3,7 @@
 Este proyecto es una plataforma web diseñada para centralizar la adopción de mascotas, conectando refugios con potenciales adoptantes mediante un proceso transparente y controlado.
 
 ## 🛠️ Stack Tecnológico
-*   **Backend:** Laravel 13 (PHP 8.4.27)
+*   **Backend:** Laravel 13 (PHP 8.4+)
 *   **Frontend:** Blade + Tailwind CSS + Vite
 *   **Base de Datos:** MariaDB
 *   **Servidor:** Debian 13 (VM en Proxmox) + Nginx
@@ -258,3 +258,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Models/Especie.php`, `app/Models/Raza.php`, `app/Http/Requests/PublicacionRequest.php`, `app/Http/Controllers/Admin/EspecieController.php` y `RazaController.php`, `database/migrations/2026_11_30_010000_create_especies_table.php` (y las tres siguientes).
 - **Deuda:** en SQLite no se agregan FKs a una tabla existente; la FK compuesta solo se crea en MariaDB y la regla queda también en el FormRequest. Para aceptar fotos de celular de 10 MB, PHP/Nginx deben permitir 12M/15M y `memory_limit=256M` (el código ya valida y redimensiona). Queda para HU-35 el listado admin de publicaciones y para HU-48 extraer la lógica restante de `Refugio\PublicacionController`.
 - **Probar:** entrar como admin a `/admin/especies` y `/admin/razas`, crear una raza para Gato, publicar como refugio eligiendo Gato + Carey, tamaño Mediano, edad 3 meses y una foto JPG/PNG/WebP de hasta 10 MB; probar Perro + Carey, una edad de 12 meses o 11 años, un tamaño inválido y un PDF como foto (todos deben fallar). Correr `php artisan test --filter='PublicacionTest|CatalogoTest'`.
+
+### HU-49 — Actualización de seguridad de dependencias
+- **Qué:** se actualizaron Laravel `13.39.0` → `13.44.1` y Symfony `8.1.10` → `8.2.0` (mailer, routing, http-foundation, http-kernel) para cerrar los advisories de noviembre 2026. `composer audit` queda limpio y `composer.json` exige PHP `^8.4`.
+- **Patrón:** gestión de dependencias con lockfile; actualización acotada a los paquetes afectados y verificación con `composer audit` + suite completa.
+- **Archivos:** `composer.json`, `composer.lock`.
+- **Deuda:** el CI y la VM siguen en PHP 8.4; conviene subirlos a 8.5 (no a 8.6: Laravel 13 solo soporta 8.3–8.5). El CI no corre `composer audit`.
+- **Probar:** `composer audit` (sin advisories) y `php artisan test` (90 tests en esta rama).

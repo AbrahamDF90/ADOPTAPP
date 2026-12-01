@@ -50,3 +50,6 @@ Este documento es la hoja de ruta del proyecto.
 
 ## 🏃‍♂️ Sprint 7: Correcciones post-auditoría
 *   **HU-50 ✅ (Catálogos de tipo y raza):** `especies` y `razas` administradas por el admin; la publicación usa `especie_id`/`raza_id` con validación de pertenencia, la raza es obligatoria, la edad se guarda en meses (la UI acepta 1–11 meses o 1–10 años), el tamaño es Pequeño/Mediano/Grande y la foto es única, validada y optimizada a 1600 px WebP. Backfill de `Gaturro` → Gato/Mezcla y eliminación de `especie`/`edad_aproximada`.
+
+## 🧰 Mantenimiento
+*   **HU-49 ✅ (Actualización de seguridad de dependencias):** Laravel 13.44.1 y Symfony 8.2.0; `composer audit` sin advisories. Deuda: CI/VM en PHP 8.4, subir a 8.5; el CI no audita.
