@@ -127,7 +127,7 @@ El detalle de columnas y relaciones está en `BASE_DE_DATOS.md`.
 | 5 controladores de dominio superan las 50 líneas (8 contando Breeze) | Lógica difícil de testear y reutilizar | HU-48 |
 | No hay Policies | La autorización por pertenencia se repite en cada método | Futuro |
 | Notificación al adoptante sin cablear | Resuelto: `SolicitudStatusNotification` en aceptar/revertir (HU-41) | HU-41 |
-| Sin bandeja de notificaciones para el refugio | Los avisos se acumulan sin leerse | HU-42 |
+| Sin bandeja de notificaciones para el refugio | Resuelto: bandeja `/refugio/notificaciones` (HU-42) | HU-42 |
 | Verificación de email no exigida | Cualquiera opera sin verificar | HU-43 |
 | Baja de adoptante con borrado físico | Resuelto: SoftDeletes + `BajaAdoptanteService` (HU-34/51) | HU-34 |
 | Vista de admin de publicaciones ausente | Resuelto: panel admin con baja/restauración (HU-35) | HU-35 |
@@ -201,3 +201,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `aceptar` y `revertir` notifican al adoptante con `SolicitudStatusNotification` (`aceptada`/`revertida`) después de que la transacción confirma.
 * La notificación guarda `estado`, `mensaje`, `solicitud_id` y `publicacion_id`; el adoptante la ve en `/mi-perfil/notificaciones`.
 * Si el perfil está dado de baja, `$solicitud->adoptante?->user?->notify(...)` no hace nada y el flujo continúa. Aceptar dos veces no duplica el aviso.
+
+### Bandeja del refugio (HU-42)
+
+* `Refugio\NotificacionController` lista `$request->user()->notifications()->paginate(10)` y el contador `unreadNotifications()`; el refugio ve solo las suyas.
+* Marcar como leída usa `findOrFail` sobre la relación del usuario: una notificación ajena da 404.
+* La campana de la navegación del refugio muestra el contador de no leídas y enlaza a la bandeja.

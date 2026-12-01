@@ -102,6 +102,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 *   Canales `database` de Laravel implementados para persistencia en tabla `notifications`.
 *   Vistas responsivas con Tailwind CSS.
 *   **HU-41:** el refugio notifica al adoptante al aceptar o revertir con `SolicitudStatusNotification` (`aceptada`/`revertida`), después del commit y con `solicitud_id`/`publicacion_id` en `data`. El rechazo con motivo llega con HU-44.
+*   **HU-42:** el refugio tiene su propia bandeja en `/refugio/notificaciones` (10 por página) con contador de no leídas, marcar como leída y aislamiento por usuario.
 
 ### Sprint 5: Panel Admin y Calidad
 
@@ -325,5 +326,12 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Qué:** al aceptar una solicitud o revertir una adopción, el adoptante recibe una notificación in-app real (`aceptada`/`revertida`) con el mensaje y los IDs para enlazar. Se envía después del commit; si el adoptante fue dado de baja, no se notifica y el flujo no se rompe. Aceptar dos veces no duplica el aviso.
 - **Patrón:** Notification + `afterCommit`; null-safe (`?->user`); integración en el controlador después de `DB::transaction`.
 - **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `app/Notifications/SolicitudStatusNotification.php`, `tests/Feature/AceptarSolicitudTest.php`, `tests/Feature/RevertirAdopcionTest.php`.
-- **Deuda:** el rechazo de solicitudes con motivo y su notificación llegan con HU-44; la bandeja del refugio con HU-42. Las solicitudes cerradas automáticamente no notifican (decisión de negocio).
+- **Deuda:** el rechazo de solicitudes con motivo y su notificación llegan con HU-44; la bandeja del refugio se resolvió en HU-42. Las solicitudes cerradas automáticamente no notifican (decisión de negocio).
 - **Probar:** aceptar una solicitud y ver la notificación en `/mi-perfil/notificaciones`; revertir y ver la de `revertida`. Correr `php artisan test --filter='AceptarSolicitudTest|RevertirAdopcionTest'`.
+
+### HU-42 — Bandeja de notificaciones del refugio
+- **Qué:** el refugio ve las notificaciones que ya se le guardaban (`NuevaSolicitudRecibida`) en `/refugio/notificaciones`, paginadas de a 10, con contador de no leídas y botón «Marcar como leída». Solo ve las propias; marcar una ajena da 404 y un adoptante recibe 403.
+- **Patrón:** MVC + Active Record (relaciones polimórficas `notifications()`/`unreadNotifications()`); `findOrFail` sobre la relación del usuario para aislar.
+- **Archivos:** `app/Http/Controllers/Refugio/NotificacionController.php`, `routes/web.php`, `resources/views/refugio/notificaciones/index.blade.php`, `resources/views/layouts/navigation.blade.php`, `tests/Feature/NotificacionesRefugioTest.php`.
+- **Deuda:** la campana consulta el contador en cada request de la navegación; si crece, cachear/optimizar. No hay marcar-todas-como-leídas ni filtros.
+- **Probar:** crear una solicitud real, entrar al refugio y ver la campana con 1; abrir la bandeja, marcar como leída y ver que baja el contador; intentar con otro refugio (404) y con un adoptante (403). Correr `php artisan test --filter=NotificacionesRefugioTest`.
