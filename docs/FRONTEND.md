@@ -18,3 +18,19 @@
 ## 4. Componentes Blade
 *   Los layouts principales están en `resources/views/layouts/`.
 *   Los componentes reutilizables (botones, inputs) están en `resources/views/components/`.
+
+## 5. Catálogos y selects dependientes (HU-50)
+
+*   **Alta/edición de publicación:** el refugio elige **tipo de animal** (`especie_id`) y, debajo, **raza** (`raza_id`). La lista de razas se filtra con Alpine según el tipo; al cambiar el tipo se limpia la raza. No hay endpoint nuevo: los catálogos activos se pasan desde el controlador.
+*   **Edad y tamaño:** la edad es input numérico + select de unidad (`Meses`/`Años`); el servidor acepta **1–11 meses** o **1–10 años**. El tamaño es un select fijo **Pequeño / Mediano / Grande**. Ambos muestran el error al lado del campo.
+*   **Admin:** `/admin/especies` y `/admin/razas` listan, crean, editan y activan/desactivan. No hay borrado: lo desactivado deja de ofrecerse en el alta, pero las publicaciones existentes lo conservan y lo muestran como «(inactiva)» al editar.
+*   **Errores:** la pertenencia raza → especie se valida en el backend; no se confía solo en el `<select>`. Los formularios conservan `old()` y usan `<x-input-error>`.
+*   **Foto:** una sola, JPG/PNG/WebP, hasta 10 MB, mínimo 400×300 px; se redimensiona a 1600 px de lado mayor en WebP (o JPEG si GD no tiene WebP), con vista previa y `aspect-[4/3] object-cover`. Para fotos de celular, PHP/Nginx deben permitir 10 MB (`upload_max_filesize=12M`, `post_max_size=15M`, `client_max_body_size 15M`, `memory_limit=256M`).
+*   **Paleta:** se mantienen negro, esmeralda, ámbar, rojo y celeste; las pantallas de catálogo son tablas con `overflow-x-auto` en mobile.
+
+## 6. Baja y reactivación de cuentas (HU-51)
+
+*   **Login:** debajo del formulario hay un link “¿Diste de baja tu cuenta? Reactivala” hacia `/reactivar-cuenta`.
+*   **Reactivar cuenta:** pantalla con email + contraseña; si la cuenta está dada de baja, se restaura y se redirige al panel del adoptante. Errores genéricos.
+*   **Admin:** en “Adoptantes registrados” hay un botón “Ver dados de baja”. La pantalla `/admin/adoptantes/baja` muestra alias, nombre/email, DNI, fecha de baja, las mascotas adoptadas y el botón “Reactivar”.
+*   **Baja:** el menú “Perfil” y el perfil de adoptante usan el mismo servicio; las dos cancelan solicitudes y conservan la ficha.

@@ -17,7 +17,7 @@ class HomeController extends Controller
      */
     public function index()
     {
-        $publicaciones = Publicacion::with('refugio')
+        $publicaciones = Publicacion::with(['refugio', 'especie', 'raza'])
             ->where('estado', 'activa')
             ->orderBy('created_at', 'asc')
             ->paginate(12);

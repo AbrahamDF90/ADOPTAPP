@@ -12,13 +12,14 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-    # Usamos la versión v2 de setup-php que está actualizada
+    - uses: actions/checkout@v5
+
     - uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.4'
-        extensions: mbstring, pdo, sqlite, pdo_sqlite
-        
-    - uses: actions/checkout@v4
+        # Laravel 13 soporta PHP 8.3-8.5. No usar 8.6 todavía.
+        php-version: '8.5'
+        extensions: mbstring, pdo, sqlite, pdo_sqlite, gd, exif
+        coverage: none
 
     - name: Copy .env
       run: php -r "file_exists('.env') || copy('.env.example', '.env');"
@@ -32,11 +33,20 @@ jobs:
     - name: Directory Permissions
       run: chmod -R 777 storage bootstrap/cache
 
+    - uses: actions/setup-node@v4
+      with:
+        # Vite 8 exige Node ^20.19.0 || >=22.12.0; fijamos la LTS 22.
+        node-version: '22'
+        cache: 'npm'
+
     - name: Install NPM Dependencies
-      run: npm install
+      run: npm ci
 
     - name: Build Assets
       run: npm run build
+
+    - name: Audit PHP dependencies
+      run: composer audit --locked
 
     - name: Execute tests (Unit and Feature tests) via Pest
       env:
