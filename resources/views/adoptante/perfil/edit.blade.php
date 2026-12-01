@@ -31,7 +31,8 @@
                         @endif
                         <div>
                             <label class="block text-gray-700">Cambiar Foto de Perfil (Opcional)</label>
-                            <input type="file" name="foto" class="w-full border-gray-300 rounded mt-1" accept="image/*">
+                            <input id="foto" type="file" name="foto" class="w-full border-gray-300 rounded mt-1" accept=".jpg,.jpeg,.png,.webp" onchange="validarFoto(this)">
+                        <p id="foto-error" class="mt-1 text-sm text-red-600"></p>
                         </div>
                     </div>
 

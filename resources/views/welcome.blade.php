@@ -8,54 +8,73 @@
 </head>
 <body class="font-sans antialiased bg-gray-50">
     <div class="min-h-screen">
-        
-        <!-- Incluimos la barra de navegación (la negra con tu logo) -->
+
         @include('layouts.navigation')
 
-        <!-- Encabezado Principal -->
-        <header class="relative overflow-hidden bg-emerald-600 py-16 text-center text-white">
-            <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
-                @foreach (range(1, 5) as $i)
-                    <span class="paw" style="top: {{ 12 + $i * 14 }}%; animation-delay: {{ $i * 1.3 }}s;">🐾</span>
-                @endforeach
-            </div>
+        <!-- Hero -->
+        <header class="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-600 to-teal-500">
+            <svg class="absolute inset-0 h-full w-full text-white opacity-10" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                    <pattern id="pawpat" width="110" height="110" patternUnits="userSpaceOnUse">
+                        <g fill="currentColor">
+                            <ellipse cx="50" cy="66" rx="17" ry="13"/>
+                            <circle cx="32" cy="46" r="7"/><circle cx="48" cy="40" r="7"/><circle cx="64" cy="40" r="7"/><circle cx="78" cy="50" r="7"/>
+                        </g>
+                    </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#pawpat)"/>
+            </svg>
 
-            <h1 class="relative text-4xl font-extrabold mb-4 tracking-tight">Encontrá a tu nuevo mejor amigo</h1>
-            <p class="relative text-lg text-emerald-100">Adopción responsable de mascotas en tu zona.</p>
+            <div class="relative max-w-7xl mx-auto px-6 py-20 lg:py-28">
+                <div class="max-w-2xl">
+                    <span class="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-emerald-50 rounded-full px-4 py-1.5 text-sm font-semibold mb-6">🐾 Adopción responsable</span>
+                    <h1 class="text-4xl sm:text-5xl font-extrabold text-white leading-tight">Encontrá a tu nuevo <span class="text-yellow-300">mejor amigo</span></h1>
+                    <p class="mt-5 text-lg text-emerald-50/90">Mascotas en adopción de refugios verificados: postulaciones, entrevistas y seguimiento post-adopción en un solo lugar.</p>
+                </div>
+            </div>
+            <div class="h-1.5 bg-gradient-to-r from-yellow-400 via-emerald-300 to-teal-400"></div>
         </header>
 
-        <!-- Galería de Mascotas -->
-        <main class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-            {{-- Grilla responsiva de Tailwind --}}
+        <!-- Galería -->
+        <main id="mascotas" class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+            <div class="flex items-end justify-between mb-8">
+                <div>
+                    <h2 class="text-3xl font-extrabold text-gray-900">Mascotas en adopción</h2>
+                    <p class="text-gray-500 mt-1">Ellos te están esperando.</p>
+                </div>
+                <span class="hidden sm:inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 text-sm font-semibold rounded-full px-4 py-1.5">{{ $publicaciones->total() }} en adopción</span>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                
+
                 @forelse($publicaciones as $publicacion)
-                    <!-- Tarjeta de Mascota -->
-                    <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition duration-300 flex flex-col h-full">
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition duration-300 flex flex-col h-full">
                         <div class="aspect-[4/3] w-full bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">
                             <img src="{{ asset('storage/' . $publicacion->foto) }}" alt="{{ $publicacion->especieNombre() }}" class="h-full w-full object-contain">
                         </div>
                         <div class="p-4 flex flex-1 flex-col">
-                            <h3 class="text-xl font-bold text-gray-800">{{ $publicacion->especieNombre() }}</h3>
-                            <p class="text-sm font-semibold text-emerald-600">{{ $publicacion->razaNombre() }}</p>
+                            <div class="flex items-center justify-between mb-1">
+                                <h3 class="text-xl font-bold text-gray-900">{{ $publicacion->especieNombre() }}</h3>
+                                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-full px-2.5 py-1">{{ $publicacion->razaNombre() }}</span>
+                            </div>
                             <p class="text-sm text-gray-500 mb-2">{{ $publicacion->sexoLegible() }} • {{ $publicacion->tamanoLegible() }} • {{ $publicacion->edadLegible() }}</p>
-                            <p class="text-xs text-emerald-600 font-semibold mb-4">Refugio: {{ $publicacion->refugio->nombre }}</p>
+                            <p class="text-xs text-emerald-700 font-semibold mb-4">🏠 {{ $publicacion->refugio->nombre }}</p>
 
-                            <a href="{{ route('publicaciones.show', $publicacion) }}" class="mt-auto block text-center w-full bg-gray-900 text-white py-2 rounded-lg hover:bg-gray-800 transition">
+                            <a href="{{ route('publicaciones.show', $publicacion) }}" class="mt-auto block text-center w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl hover:bg-emerald-700 transition">
                                 Ver Detalle
                             </a>
                         </div>
                     </div>
                 @empty
-                    <div class="col-span-4 text-center py-12">
-                        <p class="text-gray-500 text-lg">No hay mascotas en adopción por el momento. ¡Volvé pronto!</p>
+                    <div class="col-span-4 text-center py-16">
+                        <p class="text-gray-400 text-4xl mb-3">🐾</p>
+                        <p class="text-gray-600 text-lg">No hay mascotas en adopción por el momento. ¡Volvé pronto!</p>
                     </div>
                 @endforelse
 
             </div>
 
-            <!-- Paginación -->
-            <div class="mt-8">
+            <div class="mt-10">
                 {{ $publicaciones->links() }}
             </div>
         </main>
