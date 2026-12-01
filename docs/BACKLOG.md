@@ -15,7 +15,7 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-09 ✅ (Alta Refugio):** Admin puede crear cuentas de refugios. (Controlador `Admin\RefugioController`).
 *   **HU-07 ✅ (Perfil Adoptante):** El adoptante puede editar su foto, alias, dirección y teléfono. (No puede editar DNI). *Ruta sugerida: `adoptante/perfil/edit`*.
 *   **HU-08 ✅ (Baja Adoptante):** El adoptante puede darse de baja (soft delete en `users` y `adoptantes`). Sus solicitudes pendientes se cancelan y el historial (solicitudes y adopciones) se conserva. El DNI y el email no se liberan: no se puede volver a registrar con los mismos datos. *Corregido por HU-34.*
-*   **HU-10 ✅ (Editar/Bloquear Refugio):** Admin puede editar datos del refugio o bloquearlo (si se bloquea, sus publicaciones pasan a estado "baja").
+*   **HU-10 ✅ (Editar/Bloquear Refugio):** Admin puede editar datos del refugio o bloquearlo (si se bloquea, sus publicaciones pasan a estado "baja"). *Corregido por HU-36: middleware + login bloqueado + reactivación simétrica.*
 *   **HU-11 ✅ (Crear Publicación):** Refugio sube foto de mascota...create`*.
 *   **HU-12 ✅ (Editar Publicación):** Refugio edita foto o datos de su publicación.
 *   **HU-13 ✅ (Baja Publicación):** Refugio da de baja lógica una publicación con un motivo (ej: falleció). *Corregido por HU-37: cierra las solicitudes activas.*
@@ -60,3 +60,5 @@ Este documento es la hoja de ruta del proyecto.
 *   **HU-38 ✅ (Revertir adopción deja la mascota disponible):** el estado se recalcula desde las solicitudes activas (`activa`/`completa`), con `lockForUpdate`; la publicación vuelve a la galería y otro adoptante puede solicitar.
 *   **HU-39 ✅ (Cupo de 3 a prueba de concurrencia):** `SolicitudController@store` bloquea la publicación con `lockForUpdate` y cuenta/crea/actualiza dentro de la misma transacción; la notificación se envía solo si se creó.
 *   **HU-40 ✅ (Aceptar sin dobles adopciones):** la aceptación bloquea solicitud y publicación, revalida dentro de la transacción y rechaza si ya hay una adopción activa; doble clic no crea duplicados.
+*   **HU-36 ✅ (Bloqueo real de refugios):** middleware `refugio.activo` + login rechazado; al bloquear se despublican y cierran solicitudes, al desbloquear se reactivan solo las bajas del bloqueo.
+*   **Pendientes del Sprint 7:** HU-41 (notificar adoptante), HU-42 (bandeja refugio), HU-43 (email verificado), HU-44 (rechazo con motivo), HU-45 (entrevistas), HU-46 (re-solicitud), HU-47 (UI adopciones), HU-48 (servicios).

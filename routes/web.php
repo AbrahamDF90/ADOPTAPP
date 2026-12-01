@@ -103,7 +103,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
 // =========================================================================
 // RUTAS DE REFUGIO (HU-11, HU-12, HU-19, HU-20, HU-21, HU-22, HU-28)
 // =========================================================================
-Route::middleware(['auth', 'role:refugio'])->prefix('refugio')->name('refugio.')->group(function () {
+Route::middleware(['auth', 'role:refugio', 'refugio.activo'])->prefix('refugio')->name('refugio.')->group(function () {
     // HU-28
     Route::get('/dashboard', [RefugioDashboardController::class, 'index'])->name('dashboard');
 

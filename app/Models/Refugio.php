@@ -12,6 +12,13 @@ class Refugio extends Model
 
     protected $fillable = ['user_id', 'nombre', 'ubicacion', 'direccion', 'telefono', 'activo'];
 
+    protected function casts(): array
+    {
+        return [
+            'activo' => 'boolean',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -27,7 +27,7 @@ Navegador
 Nginx ──► public/index.php ──► Router
                                   │
                                   ▼
-                        Middleware (auth, role)
+                        Middleware (auth, role, refugio.activo)
                                   │
                                   ▼
                              Controlador
@@ -55,7 +55,7 @@ Las notificaciones in-app se guardan en la tabla `notifications` dentro del mism
 | Capa | Hace | No hace |
 |---|---|---|
 | `routes/` | Define URLs, nombres y grupos por rol | Lógica ni consultas |
-| `Middleware` | Autentica y autoriza por rol | Reglas de negocio |
+| `Middleware` | Autentica, autoriza por rol y bloquea refugios inactivos (`refugio.activo`) | Reglas de negocio |
 | `FormRequest` / `validate()` | Valida y normaliza entrada | Acceso a datos |
 | Controlador | Orquesta, autoriza pertenencia, redirige | Consultas complejas ni cálculo de métricas |
 | Servicio (`app/Services`) | Lógica reutilizable o multi-tabla | Recibir `Request` |
@@ -189,3 +189,9 @@ El mapa «quiero hacer X → toco Y» está en `REGLAS_CODIGO.md`, sección 6.
 * `SolicitudRefugioController@aceptar` bloquea la solicitud y luego la publicación (`lockForUpdate`), revalida pertenencia, estado y disponibilidad, y rechaza si ya existe una adopción activa.
 * Es idempotente: dos clics o dos requests simultáneos no crean dos adopciones ni dejan solicitudes huérfanas. El orden de locks es solicitud → publicación.
 * La regla «una adopción activa por publicación» se garantiza en la aplicación; el índice parcial queda anotado para PostgreSQL.
+
+### Bloqueo de refugios (HU-36)
+
+* `EnsureRefugioActivo` se registra como `refugio.activo` y se aplica al grupo `/refugio/*`: si el usuario es refugio y su perfil tiene `activo = false`, responde 403.
+* El login valida el mismo estado después de autenticar: cierra la sesión y devuelve el error «Tu cuenta de refugio está bloqueada».
+* `Admin\RefugioController@toggleActivo` bloquea/desbloquea en una transacción: al bloquear despublica y cierra solicitudes; al desbloquear reactiva solo las publicaciones con el motivo del bloqueo.

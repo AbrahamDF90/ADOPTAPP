@@ -105,20 +105,40 @@ class RefugioController extends Controller
     public function toggleActivo(Refugio $refugio)
     {
         DB::transaction(function () use ($refugio) {
-            // Invertimos el estado actual (si está activo, lo bloqueamos; si está bloqueado, lo activamos)
+            // Invertimos el estado actual (si está activo, lo bloqueamos; si está bloqueado, lo activamos).
             $nuevoEstado = ! $refugio->activo;
             $refugio->update(['activo' => $nuevoEstado]);
 
-            // Si se está bloqueando (activo = false), damos de baja sus publicaciones activas
             if (! $nuevoEstado) {
-                $refugio->publicaciones()->where('estado', 'activa')->update([
-                    'estado' => 'baja',
-                    'motivo_baja' => 'Refugio bloqueado por el administrador.',
-                ]);
+                // HU-36: bloquear despublica sus publicaciones activas y cierra
+                // las solicitudes activas (misma regla que HU-37). Sin soft delete,
+                // para poder reactivarlas al desbloquear.
+                $refugio->publicaciones()->where('estado', 'activa')->get()->each(function ($publicacion) {
+                    $publicacion->update([
+                        'estado' => 'baja',
+                        'motivo_baja' => 'Refugio bloqueado por el administrador.',
+                    ]);
+
+                    $publicacion->solicitudes()
+                        ->whereIn('estado', ['pendiente', 'en_entrevista'])
+                        ->update([
+                            'estado' => 'cerrada',
+                            'motivo_cierre' => 'Refugio bloqueado por el administrador.',
+                        ]);
+                });
+            } else {
+                // Desbloquear reactiva solo las publicaciones que se dieron de
+                // baja por el bloqueo; las bajas legítimas conservan su motivo.
+                $refugio->publicaciones()
+                    ->where('estado', 'baja')
+                    ->where('motivo_baja', 'Refugio bloqueado por el administrador.')
+                    ->update(['estado' => 'activa', 'motivo_baja' => null]);
             }
         });
 
-        $mensaje = $refugio->activo ? 'Refugio habilitado correctamente.' : 'Refugio bloqueado y sus publicaciones dadas de baja.';
+        $mensaje = $refugio->activo
+            ? 'Refugio habilitado correctamente. Sus publicaciones fueron reactivadas.'
+            : 'Refugio bloqueado y sus publicaciones dadas de baja.';
 
         return back()->with('success', $mensaje);
     }

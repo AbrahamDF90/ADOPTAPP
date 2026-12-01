@@ -29,6 +29,7 @@ Se diseñó un modelo relacional normalizado. Las tablas principales (`users`, `
 *   Se instaló **Laravel Breeze** para el scaffolding de autenticación.
 *   Se extendió el registro por defecto: mediante una **Transacción de Base de Datos (`DB::transaction`)**, al registrarse un usuario, se crean sus credenciales en `users` y su perfil (DNI, foto, dirección) en `adoptantes` de forma atómica.
 *   Se implementó un **Middleware de roles** para proteger las rutas según el perfil.
+*   **HU-36:** el login rechaza a un refugio con `activo = false` y las rutas `/refugio/*` pasan por el middleware `refugio.activo` (403).
 *   Se configuró el SMTP de Brevo (en `.env`) para el envío de correos.
 
 ### Sprint 2: Gestión de Refugios y Publicaciones
@@ -247,8 +248,8 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 **Solución Implementada:**
 * Se añadieron los métodos `edit`, `update` y `toggleActivo` al `Admin\RefugioController`.
 * **Seguridad:** Solo el administrador puede acceder a estas rutas (middleware `role:admin`).
-* **Regla de Negocio:** Al bloquear un refugio, todas sus publicaciones activas cambian automáticamente a estado `baja` con el motivo "Refugio bloqueado por el administrador".
-* **Transaction Script:** Uso de `DB::transaction` para garantizar que el bloqueo del refugio y la baja de sus publicaciones sean operaciones atómicas.
+* **Regla de Negocio:** Al bloquear un refugio, todas sus publicaciones activas cambian automáticamente a estado `baja` con el motivo "Refugio bloqueado por el administrador" y se cierran sus solicitudes activas. Al desbloquear, se reactivan solo las publicaciones dadas de baja por ese motivo; las bajas legítimas conservan su estado.
+* **Middleware + Transaction Script:** `EnsureRefugioActivo` bloquea `/refugio/*` y el login; `DB::transaction` coordina el estado del refugio, sus publicaciones y solicitudes.
 
 **Patrones de Diseño:**
 1. **Transaction Script:** Para coordinar la actualización del refugio y sus publicaciones.
@@ -311,3 +312,10 @@ Cada vez que tomes una HU de Jira/GitHub Projects, seguí este flujo estándar p
 - **Archivos:** `app/Http/Controllers/Refugio/SolicitudRefugioController.php`, `tests/Feature/AceptarSolicitudTest.php`.
 - **Deuda:** el índice único parcial `WHERE estado_adopcion = 'activa'` queda anotado para PostgreSQL; en MariaDB/SQLite se compensa con el lock. Extraer `AceptarSolicitudService` sigue en HU-48.
 - **Probar:** aceptar una solicitud, volver a aceptarla y verificar que hay una sola adopción; intentar aceptar otra solicitud de una publicación ya adoptada; con una solicitud cancelada/cerrada debe dar error. Correr `php artisan test --filter=AceptarSolicitudTest`.
+
+### HU-36 — Bloqueo real de refugios
+- **Qué:** bloquear un refugio ahora tiene efecto real: no puede iniciar sesión, no puede entrar a `/refugio/*` y no puede publicar. Al bloquear, sus publicaciones activas pasan a `baja` y sus solicitudes activas a `cerrada`. Al desbloquear, se reactivan solo las publicaciones dadas de baja por el bloqueo; las bajas legítimas no se tocan.
+- **Patrón:** Middleware (`EnsureRefugioActivo`) + Transaction Script; validación en el login además del middleware (defensa en profundidad). El `activo` del refugio se castea a boolean.
+- **Archivos:** `app/Http/Middleware/EnsureRefugioActivo.php`, `bootstrap/app.php`, `routes/web.php`, `app/Http/Controllers/Auth/AuthenticatedSessionController.php`, `app/Http/Controllers/Admin/RefugioController.php`, `app/Models/Refugio.php`, `tests/Feature/BloquearRefugioTest.php`.
+- **Deuda:** el login bloqueado muestra el error genérico de credenciales salvo el mensaje específico; no hay desbloqueo automático por tiempo. El middleware solo cubre `/refugio/*`; el admin sigue viendo el listado con la etiqueta «Bloqueado».
+- **Probar:** bloquear un refugio, intentar entrar a `/refugio/dashboard` (403) y loguearse (error); desbloquear y verificar que la publicación vuelve a `activa` y una baja por «Falleció» sigue igual. Correr `php artisan test --filter=BloquearRefugioTest`.
