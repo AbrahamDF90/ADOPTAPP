@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('filtra las publicaciones por provincia y por ciudad', function () {
+it('pide elegir la zona antes de mostrar publicaciones y filtra por ciudad', function () {
     $chaco = Provincia::firstOrCreate(['nombre' => 'Chaco']);
     $formosa = Provincia::firstOrCreate(['nombre' => 'Formosa']);
     $resistencia = Localidad::firstOrCreate(['provincia_id' => $chaco->id, 'nombre' => 'Resistencia']);
@@ -27,12 +27,19 @@ it('filtra las publicaciones por provincia y por ciudad', function () {
     Publicacion::factory()->create(['refugio_id' => $refugioChaco->id, 'raza_id' => $carey->id, 'estado' => 'activa']);
     Publicacion::factory()->create(['refugio_id' => $refugioFormosa->id, 'raza_id' => $mezcla->id, 'estado' => 'activa']);
 
-    $this->get('/?provincia_id='.$chaco->id)
+    // Primera carga: sin zona elegida, se pide buscar.
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Buscá las mascotas de tu zona');
+
+    // Ciudad de Chaco.
+    $this->get('/?provincia_id='.$chaco->id.'&localidad_id='.$resistencia->id)
         ->assertOk()
         ->assertSee('Carey')
         ->assertDontSee('Mezcla');
 
-    $this->get('/?localidad_id='.$formosaCiudad->id)
+    // Ciudad de Formosa.
+    $this->get('/?provincia_id='.$formosa->id.'&localidad_id='.$formosaCiudad->id)
         ->assertOk()
         ->assertSee('Mezcla')
         ->assertDontSee('Carey');
