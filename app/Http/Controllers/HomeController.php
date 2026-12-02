@@ -24,11 +24,12 @@ class HomeController extends Controller
             'localidad_id' => ['nullable', 'integer', 'exists:localidades,id'],
         ]);
 
+        // Sin ciudad elegida no mostramos publicaciones: primero hay que buscar la zona.
+        $buscarZona = ! $request->filled('localidad_id');
+
         $publicaciones = Publicacion::with(['refugio.localidad', 'raza.especie'])
             ->where('estado', 'activa')
-            ->when($request->filled('provincia_id'), function ($q) use ($request) {
-                $q->whereHas('refugio.localidad', fn ($l) => $l->where('provincia_id', $request->input('provincia_id')));
-            })
+            ->when($buscarZona, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($request->filled('localidad_id'), function ($q) use ($request) {
                 $q->whereHas('refugio', fn ($r) => $r->where('localidad_id', $request->input('localidad_id')));
             })
@@ -37,7 +38,7 @@ class HomeController extends Controller
 
         $provincias = Provincia::orderBy('nombre')->get();
 
-        return view('welcome', compact('publicaciones', 'provincias'));
+        return view('welcome', compact('publicaciones', 'provincias', 'buscarZona'));
     }
 
     /**

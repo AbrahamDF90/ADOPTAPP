@@ -2,6 +2,8 @@
 
 use App\Models\Adopcion;
 use App\Models\Adoptante;
+use App\Models\Localidad;
+use App\Models\Provincia;
 use App\Models\Publicacion;
 use App\Models\Refugio;
 use App\Models\Solicitud;
@@ -21,7 +23,9 @@ it('permite al refugio revertir una adopción activa y la publicación vuelve a 
 
     // Arrange
     $userRefugio = User::factory()->create(['role' => 'refugio']);
-    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $provincia = Provincia::firstOrCreate(['nombre' => 'Chaco']);
+    $localidad = Localidad::firstOrCreate(['provincia_id' => $provincia->id, 'nombre' => 'Resistencia']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id, 'localidad_id' => $localidad->id]);
 
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
@@ -71,7 +75,7 @@ it('permite al refugio revertir una adopción activa y la publicación vuelve a 
     ]);
 
     // Vuelve a la galería y al detalle público.
-    $this->get(route('home'))
+    $this->get('/?localidad_id='.$localidad->id)
         ->assertOk()
         ->assertSee($publicacion->especieNombre());
 
@@ -95,7 +99,9 @@ it('permite al refugio revertir una adopción activa y la publicación vuelve a 
 
 it('no cambia el estado si otra adopción activa sigue vigente', function () {
     $userRefugio = User::factory()->create(['role' => 'refugio']);
-    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $provincia = Provincia::firstOrCreate(['nombre' => 'Chaco']);
+    $localidad = Localidad::firstOrCreate(['provincia_id' => $provincia->id, 'nombre' => 'Resistencia']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id, 'localidad_id' => $localidad->id]);
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
         'estado' => 'adoptada',
@@ -165,7 +171,9 @@ it('no permite revertir una adopción de otro refugio', function () {
 it('no permite revertir una solicitud sin adopción activa', function () {
     // Arrange
     $userRefugio = User::factory()->create(['role' => 'refugio']);
-    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id]);
+    $provincia = Provincia::firstOrCreate(['nombre' => 'Chaco']);
+    $localidad = Localidad::firstOrCreate(['provincia_id' => $provincia->id, 'nombre' => 'Resistencia']);
+    $refugio = Refugio::factory()->create(['user_id' => $userRefugio->id, 'localidad_id' => $localidad->id]);
 
     $publicacion = Publicacion::factory()->create([
         'refugio_id' => $refugio->id,
