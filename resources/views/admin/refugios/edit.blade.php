@@ -19,8 +19,20 @@
                     </div>
 
                     <div class="mb-4">
-                        <label class="block text-gray-700">Ubicación (Ciudad)</label>
-                        <input type="text" name="ubicacion" value="{{ $refugio->ubicacion }}" class="w-full border-gray-300 rounded mt-1" required>
+                        <label class="block text-gray-700">Provincia</label>
+                        <select id="provincia_id" class="w-full border-gray-300 rounded mt-1" onchange="cargarLocalidades(this.value, '{{ $refugio->localidad_id }}')">
+                            <option value="">Seleccionar provincia</option>
+                            @foreach ($provincias as $provincia)
+                                <option value="{{ $provincia->id }}" @selected((string) $provincia->id === (string) $refugio->localidad?->provincia_id)>{{ $provincia->nombre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-gray-700">Ciudad</label>
+                        <select id="localidad_id" name="localidad_id" class="w-full border-gray-300 rounded mt-1" required>
+                            <option value="">Seleccionar ciudad</option>
+                        </select>
                     </div>
 
                     <div class="mb-4">
@@ -43,4 +55,13 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var p = document.getElementById('provincia_id');
+            if (p && p.value) {
+                cargarLocalidades(p.value, '{{ $refugio->localidad_id }}');
+            }
+        });
+    </script>
 </x-app-layout>

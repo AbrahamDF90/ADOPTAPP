@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Provincia;
 use App\Models\Refugio;
 use App\Services\Refugios\CrearRefugioAction;
 use Illuminate\Http\Request;
@@ -19,8 +20,9 @@ class RefugioController extends Controller
      */
     public function create()
     {
-        // Retorna la vista ubicada en resources/views/admin/refugios/create.blade.php
-        return view('admin.refugios.create');
+        $provincias = Provincia::orderBy('nombre')->get();
+
+        return view('admin.refugios.create', compact('provincias'));
     }
 
     /**
@@ -37,13 +39,13 @@ class RefugioController extends Controller
             'nombre' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'], // El email debe ser único
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'ubicacion' => ['required', 'string', 'max:255'],
+            'localidad_id' => ['required', 'integer', 'exists:localidades,id'],
             'direccion' => ['required', 'string', 'max:255'],
             'telefono' => ['required', 'string', 'max:50'],
         ]);
 
         // HU-48: la transacción y el alta viven en CrearRefugioAction.
-        $this->crear->execute($request->only(['nombre', 'email', 'password', 'ubicacion', 'direccion', 'telefono']));
+        $this->crear->execute($request->only(['nombre', 'email', 'password', 'localidad_id', 'direccion', 'telefono']));
 
         // Redirección al panel con mensaje de éxito
         return redirect()->route('admin.dashboard')->with('success', 'Refugio creado con éxito.');
@@ -54,7 +56,9 @@ class RefugioController extends Controller
      */
     public function edit(Refugio $refugio)
     {
-        return view('admin.refugios.edit', compact('refugio'));
+        $provincias = Provincia::orderBy('nombre')->get();
+
+        return view('admin.refugios.edit', compact('refugio', 'provincias'));
     }
 
     /**
@@ -66,12 +70,12 @@ class RefugioController extends Controller
     {
         $request->validate([
             'nombre' => ['required', 'string', 'max:255'],
-            'ubicacion' => ['required', 'string', 'max:255'],
+            'localidad_id' => ['required', 'integer', 'exists:localidades,id'],
             'direccion' => ['required', 'string', 'max:255'],
             'telefono' => ['required', 'string', 'max:50'],
         ]);
 
-        $refugio->update($request->only('nombre', 'ubicacion', 'direccion', 'telefono'));
+        $refugio->update($request->only('nombre', 'localidad_id', 'direccion', 'telefono'));
 
         return redirect()->route('admin.refugios.index')->with('success', 'Refugio actualizado correctamente.');
     }

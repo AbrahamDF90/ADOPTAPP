@@ -12,7 +12,6 @@ class RefugioFactory extends Factory
         return [
             'user_id' => User::factory()->state(['role' => 'refugio']),
             'nombre' => $this->faker->company(),
-            'ubicacion' => $this->faker->city(),
             'direccion' => $this->faker->address(),
             'telefono' => $this->faker->phoneNumber(),
             'activo' => true,

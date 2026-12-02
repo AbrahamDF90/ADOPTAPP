@@ -27,7 +27,7 @@ class CrearRefugioAction
             return Refugio::create([
                 'user_id' => $user->id,
                 'nombre' => $data['nombre'],
-                'ubicacion' => $data['ubicacion'],
+                'localidad_id' => $data['localidad_id'],
                 'direccion' => $data['direccion'],
                 'telefono' => $data['telefono'],
                 'activo' => true,
