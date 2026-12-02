@@ -20,6 +20,8 @@ use App\Http\Controllers\Refugio\DashboardController as RefugioDashboardControll
 use App\Http\Controllers\Refugio\NotificacionController as RefugioNotificacionController;
 use App\Http\Controllers\Refugio\PublicacionController;
 use App\Http\Controllers\Refugio\SolicitudRefugioController;
+use App\Models\Localidad;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // =========================================================================
@@ -27,6 +29,11 @@ use Illuminate\Support\Facades\Route;
 // =========================================================================
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/publicaciones/{publicacion}', [HomeController::class, 'show'])->name('publicaciones.show');
+Route::get('/localidades', function (Request $request) {
+    return Localidad::where('provincia_id', $request->integer('provincia_id'))
+        ->orderBy('nombre')
+        ->get(['id', 'nombre']);
+})->name('localidades.index');
 
 // =========================================================================
 // RUTAS GENERALES (Usuarios autenticados)

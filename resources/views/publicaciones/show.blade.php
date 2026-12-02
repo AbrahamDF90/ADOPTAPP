@@ -31,7 +31,7 @@
                         <div class="border-t border-gray-200 pt-4 mb-6">
                             <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Acerca del Refugio</h3>
                             <p class="text-gray-800 font-bold text-lg">{{ $publicacion->refugio->nombre }}</p>
-                            <p class="text-gray-600 text-sm">{{ $publicacion->refugio->ubicacion }}</p>
+                            <p class="text-gray-600 text-sm">{{ $publicacion->refugio->ubicacionNombre() }}</p>
                         </div>
                     </div>
 
