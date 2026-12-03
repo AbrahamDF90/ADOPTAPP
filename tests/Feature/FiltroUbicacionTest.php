@@ -44,3 +44,30 @@ it('pide elegir la zona antes de mostrar publicaciones y filtra por ciudad', fun
         ->assertSee('Mezcla')
         ->assertDontSee('Carey');
 });
+
+it('filtra por especie y por sexo dentro de una ciudad', function () {
+    $formosa = Provincia::firstOrCreate(['nombre' => 'Formosa']);
+    $ciudad = Localidad::firstOrCreate(['provincia_id' => $formosa->id, 'nombre' => 'Formosa']);
+
+    $gato = Especie::firstOrCreate(['nombre' => 'Gato'], ['activo' => true]);
+    $perro = Especie::firstOrCreate(['nombre' => 'Perro'], ['activo' => true]);
+    $carey = Raza::firstOrCreate(['especie_id' => $gato->id, 'nombre' => 'Carey'], ['activo' => true]);
+    $mezcla = Raza::firstOrCreate(['especie_id' => $perro->id, 'nombre' => 'Mezcla'], ['activo' => true]);
+
+    $refugio = Refugio::factory()->create(['localidad_id' => $ciudad->id]);
+
+    Publicacion::factory()->create(['refugio_id' => $refugio->id, 'raza_id' => $carey->id, 'sexo' => 'hembra', 'estado' => 'activa']);
+    Publicacion::factory()->create(['refugio_id' => $refugio->id, 'raza_id' => $mezcla->id, 'sexo' => 'macho', 'estado' => 'activa']);
+
+    // Especie Gato.
+    $this->get('/?localidad_id='.$ciudad->id.'&especie_id='.$gato->id)
+        ->assertOk()
+        ->assertSee('Carey')
+        ->assertDontSee('Mezcla');
+
+    // Sexo macho.
+    $this->get('/?localidad_id='.$ciudad->id.'&sexo=macho')
+        ->assertOk()
+        ->assertSee('Mezcla')
+        ->assertDontSee('Carey');
+});
