@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Especie;
 use App\Models\Provincia;
 use App\Models\Publicacion;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ class HomeController extends Controller
         $request->validate([
             'provincia_id' => ['nullable', 'integer', 'exists:provincias,id'],
             'localidad_id' => ['nullable', 'integer', 'exists:localidades,id'],
+            'especie_id' => ['nullable', 'integer', 'exists:especies,id'],
+            'sexo' => ['nullable', 'string', 'in:macho,hembra'],
         ]);
 
         // Sin ciudad elegida no mostramos publicaciones: primero hay que buscar la zona.
@@ -33,12 +36,17 @@ class HomeController extends Controller
             ->when($request->filled('localidad_id'), function ($q) use ($request) {
                 $q->whereHas('refugio', fn ($r) => $r->where('localidad_id', $request->input('localidad_id')));
             })
+            ->when($request->filled('especie_id'), function ($q) use ($request) {
+                $q->whereHas('raza', fn ($r) => $r->where('especie_id', $request->input('especie_id')));
+            })
+            ->when($request->filled('sexo'), fn ($q) => $q->where('sexo', $request->input('sexo')))
             ->orderBy('created_at', 'asc')
             ->paginate(12);
 
         $provincias = Provincia::orderBy('nombre')->get();
+        $especies = Especie::orderBy('nombre')->get();
 
-        return view('welcome', compact('publicaciones', 'provincias', 'buscarZona'));
+        return view('welcome', compact('publicaciones', 'provincias', 'especies', 'buscarZona'));
     }
 
     /**

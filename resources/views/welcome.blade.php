@@ -42,7 +42,7 @@
             </div>
 
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-8 max-w-3xl mx-auto">
-                <form method="GET" action="{{ url('/') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <form method="GET" action="{{ url('/') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                     <div>
                         <label for="provincia_id" class="block text-sm font-semibold text-gray-700 mb-1">1. Provincia</label>
                         <select id="provincia_id" name="provincia_id" class="w-full border-gray-300 rounded-lg" onchange="cargarLocalidades(this.value, '{{ request('localidad_id') }}')">
@@ -56,6 +56,23 @@
                         <label for="localidad_id" class="block text-sm font-semibold text-gray-700 mb-1">2. Ciudad</label>
                         <select id="localidad_id" name="localidad_id" class="w-full border-gray-300 rounded-lg" required>
                             <option value="">Elegí una ciudad</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="especie_id" class="block text-sm font-semibold text-gray-700 mb-1">Especie <span class="text-gray-400 font-normal text-xs">(opcional)</span></label>
+                        <select id="especie_id" name="especie_id" class="w-full border-gray-300 rounded-lg">
+                            <option value="">Todas</option>
+                            @foreach ($especies as $especie)
+                                <option value="{{ $especie->id }}" @selected((string) request('especie_id') === (string) $especie->id)>{{ $especie->nombre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sexo" class="block text-sm font-semibold text-gray-700 mb-1">Sexo <span class="text-gray-400 font-normal text-xs">(opcional)</span></label>
+                        <select id="sexo" name="sexo" class="w-full border-gray-300 rounded-lg">
+                            <option value="">Todos</option>
+                            <option value="macho" @selected(request('sexo') === 'macho')>Macho</option>
+                            <option value="hembra" @selected(request('sexo') === 'hembra')>Hembra</option>
                         </select>
                     </div>
                     <div>
