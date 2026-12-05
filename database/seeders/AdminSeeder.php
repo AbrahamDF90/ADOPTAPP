@@ -12,27 +12,22 @@ class AdminSeeder extends Seeder
     {
         $password = Hash::make('admin1234');
 
-        // Admin principal con mail real: queda SIN verificar para poder probar
-        // el flujo de verificación por email.
-        User::create([
-            'name' => 'Admin Turno Mañana',
-            'email' => 'sixtoservian@gmail.com',
-            'password' => $password,
-            'role' => 'admin',
-        ]);
+        $admins = [
+            ['name' => 'Admin Turno Mañana', 'email' => 'sixtoservian@gmail.com'],
+            ['name' => 'Admin Turno Tarde', 'email' => 'admin2@adoptapp.com'],
+            ['name' => 'Admin Turno Noche', 'email' => 'admin3@adoptapp.com'],
+        ];
 
-        User::create([
-            'name' => 'Admin Turno Tarde',
-            'email' => 'admin2@adoptapp.com',
-            'password' => $password,
-            'role' => 'admin',
-        ]);
-
-        User::create([
-            'name' => 'Admin Turno Noche',
-            'email' => 'admin3@adoptapp.com',
-            'password' => $password,
-            'role' => 'admin',
-        ]);
+        // updateOrCreate: idempotente, no falla si el admin ya existe.
+        foreach ($admins as $admin) {
+            User::updateOrCreate(
+                ['email' => $admin['email']],
+                [
+                    'name' => $admin['name'],
+                    'password' => $password,
+                    'role' => 'admin',
+                ]
+            );
+        }
     }
 }
