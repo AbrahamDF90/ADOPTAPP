@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\Adoptante;
+use App\Models\Localidad;
+use App\Models\Provincia;
 use App\Models\Publicacion;
+use App\Models\Refugio;
 use App\Models\Solicitud;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,7 +104,12 @@ it('al restaurar una publicación adoptada conserva el estado adoptada', functio
 
 it('la publicación restaurada vuelve a la galería pública', function () {
     $admin = User::factory()->create(['role' => 'admin']);
+    $provincia = Provincia::firstOrCreate(['nombre' => 'Chaco']);
+    $localidad = Localidad::firstOrCreate(['provincia_id' => $provincia->id, 'nombre' => 'Resistencia']);
+    $refugio = Refugio::factory()->create(['localidad_id' => $localidad->id]);
+
     $publicacion = Publicacion::factory()->create([
+        'refugio_id' => $refugio->id,
         'estado' => 'baja',
         'motivo_baja' => 'Baja administrativa',
     ]);
@@ -111,7 +119,7 @@ it('la publicación restaurada vuelve a la galería pública', function () {
         ->post(route('admin.publicaciones.restore', $publicacion->id))
         ->assertRedirect();
 
-    $this->get(route('home'))
+    $this->get('/?localidad_id='.$localidad->id)
         ->assertOk()
         ->assertSee($publicacion->especieNombre());
 });

@@ -40,7 +40,7 @@
                             <tr class="hover:bg-gray-50">
                                 <td class="px-4 py-3 text-sm">{{ $refugio->nombre }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $refugio->user->email }}</td>
-                                <td class="px-4 py-3 text-sm">{{ $refugio->ubicacion }}</td>
+                                <td class="px-4 py-3 text-sm">{{ $refugio->ubicacionNombre() }}</td>
                                 <td class="px-4 py-3 text-sm">{{ $refugio->telefono }}</td>
                                 <td class="px-4 py-3 text-sm">
                                     @if ($refugio->activo)

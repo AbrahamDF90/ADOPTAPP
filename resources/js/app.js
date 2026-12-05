@@ -25,3 +25,26 @@ window.validarFoto = function (input) {
         err.textContent = '';
     }
 };
+
+window.cargarLocalidades = function (provinciaId, seleccionada) {
+    var sel = document.getElementById('localidad_id');
+    if (!sel) return;
+    if (!provinciaId) {
+        sel.innerHTML = '<option value="">Todas</option>';
+        return;
+    }
+    sel.innerHTML = '<option value="">Cargando…</option>';
+    fetch('/localidades?provincia_id=' + encodeURIComponent(provinciaId))
+        .then(function (r) { return r.json(); })
+        .then(function (lista) {
+            sel.innerHTML = '<option value="">Todas</option>';
+            lista.forEach(function (l) {
+                var o = document.createElement('option');
+                o.value = l.id;
+                o.textContent = l.nombre;
+                if (String(l.id) === String(seleccionada)) o.selected = true;
+                sel.appendChild(o);
+            });
+        })
+        .catch(function () { sel.innerHTML = '<option value="">Todas</option>'; });
+};
