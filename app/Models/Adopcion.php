@@ -29,4 +29,15 @@ class Adopcion extends Model
     {
         return $this->belongsTo(Adoptante::class);
     }
+
+    public function estadoMascotaLegible(): string
+    {
+        return match ($this->estado_mascota) {
+            'adoptada' => 'Adoptada',
+            'fallecida' => 'Fallecida',
+            'robada' => 'Robada',
+            'perdida' => 'Perdida',
+            default => ucfirst((string) $this->estado_mascota),
+        };
+    }
 }
