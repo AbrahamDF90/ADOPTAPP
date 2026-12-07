@@ -29,7 +29,7 @@
                 </div>
 
                 @if($solicitud->adoptante->foto)
-                    <img src="{{ Storage::url($solicitud->adoptante->foto) }}" alt="Foto del adoptante" class="w-32 h-32 object-cover rounded-md">
+                    <img src="{{ Storage::url($solicitud->adoptante->foto) }}" alt="Foto del adoptante" class="w-32 h-32 object-contain bg-gray-100 rounded-md">
                 @endif
 
                 <hr>

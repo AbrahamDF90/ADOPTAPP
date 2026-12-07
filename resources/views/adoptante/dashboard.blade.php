@@ -25,7 +25,7 @@
                             <div class="flex items-center gap-4 w-full">
                                 {{-- Imagen de la mascota (la publicación puede estar dada de baja) --}}
                                 @if ($solicitud->publicacion?->foto)
-                                    <img src="{{ asset('storage/' . $solicitud->publicacion->foto) }}" class="w-16 h-16 object-cover rounded-md" alt="Mascota">
+                                    <img src="{{ asset('storage/' . $solicitud->publicacion->foto) }}" class="w-16 h-16 object-contain bg-gray-100 rounded-md" alt="Mascota">
                                 @else
                                     <div class="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center text-xs text-gray-500">Sin foto</div>
                                 @endif

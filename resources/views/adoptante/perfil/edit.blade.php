@@ -27,11 +27,12 @@
                     {{-- Foto actual --}}
                     <div class="mb-4 flex items-center gap-4">
                         @if($adoptante->foto)
-                            <img src="{{ asset('storage/' . $adoptante->foto) }}" class="w-16 h-16 object-cover rounded-full">
+                            <img src="{{ asset('storage/' . $adoptante->foto) }}" class="w-16 h-16 object-contain bg-gray-100 rounded-md">
                         @endif
                         <div>
                             <label class="block text-gray-700">Cambiar Foto de Perfil (Opcional)</label>
                             <input id="foto" type="file" name="foto" class="w-full border-gray-300 rounded mt-1" accept=".jpg,.jpeg,.png,.webp" onchange="validarFoto(this)">
+                            <p class="text-xs text-gray-500 mt-1">JPG, PNG o WebP. Máximo 2 MB.</p>
                         <p id="foto-error" class="mt-1 text-sm text-red-600"></p>
                         </div>
                     </div>
