@@ -8,7 +8,7 @@
     <form method="POST" action="{{ route('password.confirm') }}">
         @csrf
 
-        <!-- Password -->
+        <!-- Contraseña -->
         <div>
             <x-input-label for="password" :value="__('Contraseña')" />
             <x-password-input id="password" name="password" class="block mt-1 w-full" required autocomplete="current-password" />

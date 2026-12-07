@@ -37,27 +37,12 @@
         <!-- Galería -->
         <main id="mascotas" class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-8">
-                <h2 class="text-3xl font-extrabold text-gray-900">Mascotas en adopción</h2>
-                <p class="text-gray-500 mt-1">Elegí tu <strong>provincia</strong> y tu <strong>ciudad</strong> para ver los refugios de tu zona.</p>
+                <h2 class="text-3xl font-extrabold text-gray-900">Mascotas en adopción en Formosa</h2>
+                <p class="text-gray-500 mt-1">Filtrá por <strong>especie</strong> y <strong>sexo</strong>.</p>
             </div>
 
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-8 max-w-3xl mx-auto">
-                <form method="GET" action="{{ url('/') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-                    <div>
-                        <label for="provincia_id" class="block text-sm font-semibold text-gray-700 mb-1">1. Provincia</label>
-                        <select id="provincia_id" name="provincia_id" class="w-full border-gray-300 rounded-lg" onchange="cargarLocalidades(this.value, '{{ request('localidad_id') }}')">
-                            <option value="">Elegí una provincia</option>
-                            @foreach ($provincias as $provincia)
-                                <option value="{{ $provincia->id }}" @selected((string) request('provincia_id') === (string) $provincia->id)>{{ $provincia->nombre }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="localidad_id" class="block text-sm font-semibold text-gray-700 mb-1">2. Ciudad</label>
-                        <select id="localidad_id" name="localidad_id" class="w-full border-gray-300 rounded-lg" required>
-                            <option value="">Elegí una ciudad</option>
-                        </select>
-                    </div>
+                <form method="GET" action="{{ url('/') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end max-w-2xl mx-auto">
                     <div>
                         <label for="especie_id" class="block text-sm font-semibold text-gray-700 mb-1">Especie <span class="text-gray-400 font-normal text-xs">(opcional)</span></label>
                         <select id="especie_id" name="especie_id" class="w-full border-gray-300 rounded-lg">
@@ -76,18 +61,11 @@
                         </select>
                     </div>
                     <div>
-                        <button type="submit" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-lg hover:bg-emerald-700 transition">Buscar</button>
+                        <button type="submit" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-lg hover:bg-emerald-700 transition">Filtrar</button>
                     </div>
                 </form>
             </div>
 
-            @if ($buscarZona)
-                <div class="text-center py-16 bg-white rounded-2xl border-2 border-dashed border-emerald-200">
-                    <p class="text-5xl mb-4">📍</p>
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Buscá las mascotas de tu zona</h3>
-                    <p class="text-gray-600 max-w-xl mx-auto">Primero elegí la <strong>provincia</strong> y después la <strong>ciudad</strong>. Así vas a ver solo las publicaciones de los refugios que están cerca tuyo.</p>
-                </div>
-            @else
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                     @forelse($publicaciones as $publicacion)
                         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition duration-300 flex flex-col h-full">
@@ -118,17 +96,8 @@
                 <div class="mt-10">
                     {{ $publicaciones->links() }}
                 </div>
-            @endif
         </main>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var p = document.getElementById('provincia_id');
-            if (p && p.value) {
-                cargarLocalidades(p.value, '{{ (int) request('localidad_id') }}');
-            }
-        });
-    </script>
 </body>
 </html>
