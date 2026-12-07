@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Especie;
-use App\Models\Provincia;
+use App\Models\Localidad;
 use App\Models\Publicacion;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,32 +21,28 @@ class HomeController extends Controller
     public function index(Request $request)
     {
         $request->validate([
-            'provincia_id' => ['nullable', 'integer', 'exists:provincias,id'],
-            'localidad_id' => ['nullable', 'integer', 'exists:localidades,id'],
             'especie_id' => ['nullable', 'integer', 'exists:especies,id'],
             'sexo' => ['nullable', 'string', 'in:macho,hembra'],
         ]);
 
-        // Sin ciudad elegida no mostramos publicaciones: primero hay que buscar la zona.
-        $buscarZona = ! $request->filled('localidad_id');
+        // Alcance actual: Formosa (Formosa). La ubicación sigue normalizada en
+        // provincias/localidades (4FN + georef) y lista para escalar a nivel
+        // nacional cuando se habilite el filtro por zona.
+        $formosa = Localidad::whereHas('provincia', fn ($p) => $p->where('nombre', 'Formosa'))
+            ->where('nombre', 'Formosa')
+            ->first();
 
         $publicaciones = Publicacion::with(['refugio.localidad', 'raza.especie'])
             ->where('estado', 'activa')
-            ->when($buscarZona, fn ($q) => $q->whereRaw('1 = 0'))
-            ->when($request->filled('localidad_id'), function ($q) use ($request) {
-                $q->whereHas('refugio', fn ($r) => $r->where('localidad_id', $request->input('localidad_id')));
-            })
-            ->when($request->filled('especie_id'), function ($q) use ($request) {
-                $q->whereHas('raza', fn ($r) => $r->where('especie_id', $request->input('especie_id')));
-            })
+            ->when($formosa, fn ($q) => $q->whereHas('refugio', fn ($r) => $r->where('localidad_id', $formosa->id)))
+            ->when($request->filled('especie_id'), fn ($q) => $q->whereHas('raza', fn ($r) => $r->where('especie_id', $request->input('especie_id'))))
             ->when($request->filled('sexo'), fn ($q) => $q->where('sexo', $request->input('sexo')))
             ->orderBy('created_at', 'asc')
             ->paginate(12);
 
-        $provincias = Provincia::orderBy('nombre')->get();
         $especies = Especie::orderBy('nombre')->get();
 
-        return view('welcome', compact('publicaciones', 'provincias', 'especies', 'buscarZona'));
+        return view('welcome', compact('publicaciones', 'especies'));
     }
 
     /**
