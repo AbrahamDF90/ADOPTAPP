@@ -67,7 +67,7 @@
                 @forelse($publicaciones as $publicacion)
                     <div class="bg-white border border-gray-200 rounded-lg p-4 flex flex-col justify-between shadow-sm">
                         <div>
-                            <img src="{{ asset('storage/' . $publicacion->foto) }}" class="w-full aspect-[4/3] object-cover rounded mb-3">
+                            <img src="{{ asset('storage/' . $publicacion->foto) }}" class="w-full aspect-[4/3] object-contain bg-gray-100 rounded mb-3">
                             <h5 class="font-bold text-lg text-gray-800">{{ $publicacion->especieNombre() }} ({{ $publicacion->sexoLegible() }})</h5>
                             <p class="text-sm text-gray-500 mb-2">{{ $publicacion->razaNombre() }} • {{ $publicacion->tamanoLegible() }} • {{ $publicacion->edadLegible() }}</p>
                             

@@ -15,12 +15,12 @@
     <div class="mb-4" x-data="{ preview: @js($publicacion->foto ? asset('storage/'.$publicacion->foto) : null) }">
         <label for="foto" class="block text-gray-700">Foto de la mascota</label>
         <p class="text-xs text-gray-500 mt-1">
-            Una sola foto, horizontal (4:3), con buena luz. JPG, PNG o WebP, hasta 10 MB;
+            Una sola foto, con buena luz. JPG, PNG o WebP, hasta 10 MB y entre 400×300 y 6000×6000 px;
             se optimiza a 1600 px en WebP. Si tu celular guarda HEIC, elegí la opción «Más compatible» o convertila a JPG.
         </p>
 
         <template x-if="preview">
-            <img :src="preview" alt="Vista previa de la mascota" class="w-full max-w-sm aspect-[4/3] object-cover rounded mt-2 mb-2 border border-gray-200">
+            <img :src="preview" alt="Vista previa de la mascota" class="w-full max-w-sm aspect-[4/3] object-contain bg-gray-100 rounded mt-2 mb-2 border border-gray-200">
         </template>
 
         <input
