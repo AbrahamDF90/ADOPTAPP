@@ -15,27 +15,27 @@
 
                         {{-- Botón para Adoptante --}}
                         @if(auth()->user()->role === 'adoptante')
-                            <x-nav-link :href="route('adoptante.dashboard')" :active="request()->routeIs('adoptante.dashboard')" class="text-gray-300 hover:text-emerald-400">
+                            <x-nav-link :href="route('adoptante.dashboard')" :active="request()->routeIs('adoptante.dashboard')" class="text-white hover:text-emerald-400">
                                 {{ __('Mis Solicitudes') }}
                             </x-nav-link>
                         @endif
 
                         {{-- Botón para Admin --}}
                         @if(auth()->user()->role === 'admin')
-                            <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')" class="text-gray-300 hover:text-emerald-400">
+                            <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')" class="text-white hover:text-emerald-400">
                                 {{ __('Panel Admin') }}
                             </x-nav-link>
                         @endif
 
                         {{-- Botón para Refugio --}}
                         @if(auth()->user()->role === 'refugio')
-                            <x-nav-link :href="route('refugio.dashboard')" :active="request()->routeIs('refugio.dashboard')" class="text-gray-300 hover:text-emerald-400">
+                            <x-nav-link :href="route('refugio.dashboard')" :active="request()->routeIs('refugio.dashboard')" class="text-white hover:text-emerald-400">
                                 {{ __('Panel Refugio') }}
                             </x-nav-link>
-                            <x-nav-link :href="route('refugio.adopciones.index')" :active="request()->routeIs('refugio.adopciones.*')" class="text-gray-300 hover:text-emerald-400">
+                            <x-nav-link :href="route('refugio.adopciones.index')" :active="request()->routeIs('refugio.adopciones.*')" class="text-white hover:text-emerald-400">
                                 {{ __('Adopciones') }}
                             </x-nav-link>
-                            <x-nav-link :href="route('refugio.notificaciones.index')" :active="request()->routeIs('refugio.notificaciones.*')" class="text-gray-300 hover:text-emerald-400">
+                            <x-nav-link :href="route('refugio.notificaciones.index')" :active="request()->routeIs('refugio.notificaciones.*')" class="text-white hover:text-emerald-400">
                                 {{ __('Notificaciones') }}
                                 @php($noLeidas = auth()->user()->unreadNotifications()->count())
                                 @if($noLeidas > 0)
@@ -52,7 +52,7 @@
                 @auth
                     <x-dropdown align="right" width="48">
                         <x-slot name="trigger">
-                            <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-300 bg-black hover:text-emerald-400 focus:outline-none transition ease-in-out duration-150">
+                            <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-black hover:text-emerald-400 focus:outline-none transition ease-in-out duration-150">
                                 <div>{{ Auth::user()->name }}</div>
                                 <div class="ms-1">
                                     <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
@@ -77,14 +77,14 @@
                         </x-slot>
                     </x-dropdown>
                 @else
-                    <a href="{{ route('login') }}" class="text-sm text-gray-300 hover:text-emerald-400 font-medium">Iniciar Sesión</a>
-                    <a href="{{ route('register') }}" class="ms-4 text-sm text-gray-300 hover:text-emerald-400 font-medium">Registrarse</a>
+                    <a href="{{ route('login') }}" class="text-sm text-white hover:text-emerald-400 font-medium">Iniciar Sesión</a>
+                    <a href="{{ route('register') }}" class="ms-4 text-sm text-white hover:text-emerald-400 font-medium">Registrarse</a>
                 @endauth
             </div>
 
             <!-- Hamburger (Móvil) -->
             <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-800 focus:outline-none transition duration-150 ease-in-out">
+                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-white hover:text-emerald-400 hover:bg-gray-800 focus:outline-none transition duration-150 ease-in-out">
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                         <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
