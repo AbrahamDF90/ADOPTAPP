@@ -42,9 +42,47 @@
         </div>
     </form>
 
-    <div class="mt-6 text-center">
-        <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('reactivar-cuenta.create') }}">
-            ¿Diste de baja tu cuenta? Reactivala
-        </a>
+    <div class="mt-6 text-center space-y-3">
+        <div>
+            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('register') }}">
+                {{ __('¿No tenés cuenta? Registrarse') }}
+            </a>
+        </div>
+
+        <div>
+            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('reactivar-cuenta.create') }}">
+                ¿Diste de baja tu cuenta? Reactivala
+            </a>
+        </div>
+
+        <div>
+            <button type="button" x-data="" x-on:click.prevent="$dispatch('open-modal', 'refugio-info')" class="underline text-sm text-emerald-700 hover:text-emerald-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                {{ __('¿Sos un refugio? Solicitá tu usuario') }}
+            </button>
+        </div>
     </div>
+
+    <x-modal name="refugio-info" focusable>
+        <div class="p-6">
+            <h2 class="text-lg font-bold text-gray-900 mb-3">Solicitá tu usuario de Refugio</h2>
+            <p class="text-sm text-gray-600 mb-4">
+                Si sos un Refugio y querés solicitar un usuario, comunicate al mail
+                <a href="mailto:admin@adoptapp.sytes.net" class="font-semibold text-emerald-700">admin@adoptapp.sytes.net</a>
+                con los siguientes datos:
+            </p>
+            <ul class="list-disc list-inside text-sm text-gray-700 space-y-1 mb-6">
+                <li>Nombre de Refugio</li>
+                <li>Nombre y Apellido del Referente</li>
+                <li>DNI del Referente</li>
+                <li>Teléfono del Referente</li>
+                <li>Dirección del Refugio</li>
+                <li>Teléfono del Refugio</li>
+                <li>Mail del Refugio</li>
+                <li>Localidad del Refugio</li>
+            </ul>
+            <div class="flex justify-end">
+                <x-secondary-button x-on:click="$dispatch('close')">Cerrar</x-secondary-button>
+            </div>
+        </div>
+    </x-modal>
 </x-guest-layout>
