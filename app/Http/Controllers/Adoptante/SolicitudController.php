@@ -26,7 +26,7 @@ class SolicitudController extends Controller
             'no_disponible' => back()->with('error', 'Esta mascota ya no está disponible para adopción.'),
             'duplicada' => back()->with('error', 'Ya enviaste una solicitud para esta mascota.'),
             'lleno' => back()->with('error', 'Esta publicación ya alcanzó el máximo de 3 solicitudes.'),
-            default => redirect()->route('publicaciones.show', $publicacion)->with('success', '¡Solicitud enviada con éxito! El refugio se contactará con vos.'),
+            default => redirect()->route('adoptante.dashboard')->with('success', '¡Solicitud enviada con éxito! El refugio se contactará con vos.'),
         };
     }
 
