@@ -34,6 +34,38 @@
 
                 <hr>
 
+                <h3 class="text-lg font-semibold text-emerald-600">Historial de adopciones</h3>
+                @if($solicitud->adoptante->adopciones->isEmpty())
+                    <p class="text-sm text-gray-500">Sin adopciones registradas.</p>
+                @else
+                    <ul class="space-y-3">
+                        @foreach($solicitud->adoptante->adopciones as $adopcion)
+                            @php
+                                $devuelta = $adopcion->estado_adopcion === 'cancelada';
+                                $badge = $devuelta
+                                    ? 'bg-gray-200 text-gray-700'
+                                    : match($adopcion->estado_mascota) {
+                                        'adoptada' => 'bg-emerald-100 text-emerald-700',
+                                        'fallecida' => 'bg-gray-200 text-gray-700',
+                                        'robada' => 'bg-red-100 text-red-700',
+                                        'perdida' => 'bg-amber-100 text-amber-700',
+                                        default => 'bg-gray-100 text-gray-700',
+                                    };
+                                $etiqueta = $devuelta ? 'Devuelta al refugio' : $adopcion->estadoMascotaLegible();
+                            @endphp
+                            <li class="flex items-center justify-between border border-gray-200 rounded-md p-3">
+                                <div>
+                                    <p class="font-semibold">{{ $adopcion->publicacion->especieNombre() }} ({{ $adopcion->publicacion->razaNombre() }})</p>
+                                    <p class="text-xs text-gray-500">Adoptada el {{ $adopcion->fecha_adopcion?->format('d/m/Y') ?? '—' }}</p>
+                                </div>
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full {{ $badge }}">{{ $etiqueta }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                <hr>
+
                 <h3 class="text-lg font-semibold text-emerald-600">Solicitud</h3>
                 <p><strong>Mascota:</strong> {{ $solicitud->publicacion->especieNombre() }} ({{ $solicitud->publicacion->sexoLegible() }})</p>
                 <p><strong>Estado:</strong> {{ ucfirst(str_replace('_', ' ', $solicitud->estado)) }}</p>
