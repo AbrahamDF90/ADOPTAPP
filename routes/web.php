@@ -3,6 +3,7 @@
 // =========================================================================
 // IMPORTACIÓN DE CONTROLADORES
 // =========================================================================
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController; // HU-28
 use App\Http\Controllers\Admin\EspecieController; // HU-50
 use App\Http\Controllers\Admin\PublicacionController as AdminPublicacionController; // HU-27
@@ -79,6 +80,9 @@ Route::middleware(['auth', 'role:adoptante'])->prefix('mi-perfil')->group(functi
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     // HU-28
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+
+    Route::get('/backup', [BackupController::class, 'descargar'])->name('admin.backup.download');
+    Route::post('/backup/importar', [BackupController::class, 'importar'])->name('admin.backup.restore');
     // HU-09
     Route::get('/refugios/crear', [RefugioController::class, 'create'])->name('admin.refugios.create');
     Route::post('/refugios', [RefugioController::class, 'store'])->name('admin.refugios.store');
