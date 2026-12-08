@@ -86,6 +86,27 @@
                     </a>
                 </div>
             </div>
+
+            {{-- Backup y restauración de la base de datos --}}
+            <div class="bg-white rounded-lg shadow p-5 mt-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Backup y restauración</h3>
+                <div class="flex flex-wrap gap-6 items-start">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2">Descargá una copia de la base de datos (archivo .sql).</p>
+                        <a href="{{ route('admin.backup.download') }}" class="inline-block bg-sky-600 text-white px-4 py-2 rounded hover:bg-sky-700 transition">
+                            ⬇ Descargar backup
+                        </a>
+                    </div>
+                    <div class="border-l border-gray-200 pl-6">
+                        <p class="text-sm text-gray-600 mb-2">Restaurá un backup guardado (archivo .sql).</p>
+                        <form action="{{ route('admin.backup.restore') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center">
+                            @csrf
+                            <input type="file" name="backup" accept=".sql,.txt" required class="border border-gray-300 rounded text-sm p-1">
+                            <button type="submit" class="bg-amber-600 text-white px-4 py-2 rounded hover:bg-amber-700 transition">Importar backup</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </x-app-layout>

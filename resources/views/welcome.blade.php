@@ -27,8 +27,8 @@
 
             <div class="relative max-w-7xl mx-auto px-6 py-6 lg:py-8">
                 <div class="max-w-2xl">
-                    <h1 class="text-4xl sm:text-5xl font-extrabold text-white leading-tight">Encontrá a tu nuevo <span class="text-yellow-300">mejor amigo</span></h1>
-                    <p class="mt-5 text-lg text-emerald-50/90">Mascotas en adopción de refugios verificados: postulaciones, entrevistas y seguimiento post-adopción en un solo lugar.</p>
+                    <h1 class="text-4xl sm:text-5xl font-extrabold text-white leading-tight">Encontrá a tu nuevo <span class="text-yellow-300">mejor amigo</span> en la Ciudad de Formosa.</h1>
+                    <p class="mt-5 text-lg text-emerald-50/90">Mascotas en adopción de refugios verificados en un solo lugar.</p>
                 </div>
             </div>
             <div class="h-1.5 bg-gradient-to-r from-yellow-400 via-emerald-300 to-teal-400"></div>
@@ -37,8 +37,7 @@
         <!-- Galería -->
         <main id="mascotas" class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-8">
-                <h2 class="text-3xl font-extrabold text-gray-900">Mascotas en adopción en Formosa</h2>
-                <p class="text-gray-500 mt-1">Filtrá por <strong>especie</strong> y <strong>sexo</strong>.</p>
+                <h2 class="text-3xl font-extrabold text-gray-900">Mascotas en adopción</h2>
             </div>
 
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-8 max-w-3xl mx-auto">

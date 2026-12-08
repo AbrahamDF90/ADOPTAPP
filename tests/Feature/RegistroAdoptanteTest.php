@@ -50,7 +50,7 @@ test('un adoptante puede solicitar una adopción', function () {
 
     $this->actingAs($user)
         ->post(route('solicitudes.store', $publicacion))
-        ->assertRedirect(route('publicaciones.show', $publicacion));
+        ->assertRedirect(route('adoptante.dashboard'));
 
     $this->assertDatabaseHas('solicitudes', [
         'publicacion_id' => $publicacion->id,

@@ -48,7 +48,7 @@ it('crea la tercera solicitud y marca la publicación completa', function () {
     $response = $this->actingAs($userAdoptante)
         ->post(route('solicitudes.store', $publicacion));
 
-    $response->assertRedirect(route('publicaciones.show', $publicacion));
+    $response->assertRedirect(route('adoptante.dashboard'));
     $response->assertSessionHas('success');
     $this->assertDatabaseCount('solicitudes', 3);
     expect($publicacion->fresh()->estado)->toBe('completa');
@@ -166,7 +166,7 @@ it('permite volver a solicitar después de cancelar', function () {
 
     $this->actingAs($userAdoptante)
         ->post(route('solicitudes.store', $publicacion))
-        ->assertRedirect(route('publicaciones.show', $publicacion));
+        ->assertRedirect(route('adoptante.dashboard'));
 
     $this->assertDatabaseCount('solicitudes', 2);
     $this->assertDatabaseHas('solicitudes', [
@@ -194,7 +194,7 @@ it('permite volver a solicitar después de un rechazo', function () {
 
     $this->actingAs($userAdoptante)
         ->post(route('solicitudes.store', $publicacion))
-        ->assertRedirect(route('publicaciones.show', $publicacion));
+        ->assertRedirect(route('adoptante.dashboard'));
 
     $this->assertDatabaseCount('solicitudes', 2);
     $this->assertDatabaseHas('solicitudes', [

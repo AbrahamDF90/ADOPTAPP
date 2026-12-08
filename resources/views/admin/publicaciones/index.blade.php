@@ -30,7 +30,7 @@
                                 <tr class="border-b hover:bg-gray-50">
                                     <td class="p-3">{{ $publicacion->id }}</td>
                                     <td class="p-3 flex items-center gap-2">
-                                        <img src="{{ asset('storage/' . $publicacion->foto) }}" class="w-10 h-10 object-cover rounded">
+                                        <img src="{{ asset('storage/' . $publicacion->foto) }}" class="w-10 h-10 object-contain bg-gray-100 rounded">
                                         <span>{{ $publicacion->especieNombre() }} ({{ $publicacion->sexoLegible() }})</span>
                                     </td>
                                     <td class="p-3">{{ $publicacion->refugio->nombre }}</td>

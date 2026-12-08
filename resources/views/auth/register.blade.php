@@ -57,6 +57,7 @@
         <div class="mt-4">
             <x-input-label for="foto" :value="__('Foto de perfil (JPG/PNG/WebP)')" />
             <input id="foto" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm" type="file" name="foto" accept=".jpg,.jpeg,.png,.webp" required onchange="validarFoto(this)" />
+            <p class="text-xs text-gray-500 mt-1">JPG, PNG o WebP. Máximo 2 MB.</p>
             <p id="foto-error" class="mt-1 text-sm text-red-600"></p>
             <x-input-error :messages="$errors->get('foto')" class="mt-2" />
         </div>

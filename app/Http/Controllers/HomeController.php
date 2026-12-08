@@ -38,7 +38,7 @@ class HomeController extends Controller
             ->when($request->filled('especie_id'), fn ($q) => $q->whereHas('raza', fn ($r) => $r->where('especie_id', $request->input('especie_id'))))
             ->when($request->filled('sexo'), fn ($q) => $q->where('sexo', $request->input('sexo')))
             ->orderBy('created_at', 'asc')
-            ->paginate(12);
+            ->paginate(12)->withQueryString();
 
         $especies = Especie::orderBy('nombre')->get();
 

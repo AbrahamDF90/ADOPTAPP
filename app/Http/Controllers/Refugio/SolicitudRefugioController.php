@@ -49,7 +49,7 @@ class SolicitudRefugioController extends Controller
             abort(403, 'No tienes permiso para ver esta solicitud.');
         }
 
-        $solicitud->load(['publicacion.raza.especie', 'publicacion.raza', 'adoptante.user']);
+        $solicitud->load(['publicacion.raza.especie', 'publicacion.raza', 'adoptante.user', 'adoptante.adopciones.publicacion.raza.especie']);
 
         return view('refugio.solicitudes.show', compact('solicitud'));
     }

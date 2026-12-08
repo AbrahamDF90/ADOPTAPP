@@ -88,7 +88,7 @@ it('permite al refugio revertir una adopción activa y la publicación vuelve a 
 
     $this->actingAs($nuevoUser)
         ->post(route('solicitudes.store', $publicacion))
-        ->assertRedirect(route('publicaciones.show', $publicacion));
+        ->assertRedirect(route('adoptante.dashboard'));
 
     $this->assertDatabaseHas('solicitudes', [
         'publicacion_id' => $publicacion->id,
