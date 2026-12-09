@@ -16,7 +16,7 @@ jobs:
           key: ${{ secrets.STAGING_SSH_KEY }}
           port: ${{ secrets.STAGING_PORT }}
           script: |
-            cd /var/www/adoptaapp-staging
+            cd /var/www/ADOPTAPP
             git pull origin develop
             composer install --no-dev --optimize-autoloader
             npm ci && npm run build
